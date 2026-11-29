@@ -1,0 +1,556 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports & Analytics | Attendance Management</title>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+
+    <style>
+        .reports-page {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 32px;
+        }
+
+        .reports-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .reports-header h1 {
+            color: #344C3E;
+            margin: 0 0 7px;
+        }
+
+        .reports-header p {
+            color: #777;
+            margin: 0;
+        }
+
+        .reports-back {
+            display: inline-block;
+            background: #587967;
+            color: white;
+            padding: 11px 18px;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+
+        .filter-panel,
+        .report-panel {
+            background: white;
+            border: 1px solid #e8e6df;
+            border-radius: 12px;
+            padding: 23px;
+            margin-bottom: 24px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.035);
+        }
+
+        .filter-panel h2,
+        .report-panel h2 {
+            color: #344C3E;
+            font-size: 19px;
+            margin: 0 0 20px;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 17px;
+        }
+
+        .filter-field label {
+            display: block;
+            color: #405E4D;
+            font-weight: 600;
+            font-size: 13px;
+            margin-bottom: 7px;
+        }
+
+        .filter-field select,
+        .filter-field input {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #dcded6;
+            border-radius: 7px;
+            background: #fff;
+            font: inherit;
+            box-sizing: border-box;
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-button {
+            background: #587967;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            padding: 11px 22px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .reset-button {
+            display: inline-block;
+            background: #efeee8;
+            color: #405E4D;
+            text-decoration: none;
+            border-radius: 7px;
+            padding: 11px 22px;
+        }
+
+        .report-errors {
+            background: #faeae8;
+            color: #963e36;
+            padding: 13px 18px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+        }
+
+        .report-errors p {
+            margin: 4px 0;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 25px;
+        }
+
+        .summary-card {
+            background: white;
+            border: 1px solid #e8e6df;
+            border-radius: 11px;
+            padding: 20px;
+        }
+
+        .summary-card small {
+            color: #777;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .summary-card strong {
+            font-size: 27px;
+            color: #344C3E;
+        }
+
+        .summary-card span {
+            display: block;
+            color: #777;
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .report-table-wrapper {
+            overflow-x: auto;
+        }
+
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        .report-table th,
+        .report-table td {
+            text-align: left;
+            padding: 13px 12px;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+        }
+
+        .report-table th {
+            color: #405E4D;
+            background: #f5f5ef;
+            font-weight: 700;
+        }
+
+        .report-table td {
+            color: #555;
+        }
+
+        .percentage {
+            color: #405E4D;
+            font-weight: 700;
+        }
+
+        .empty-report {
+            color: #777;
+            text-align: center;
+            padding: 25px;
+        }
+
+        @media (max-width: 900px) {
+            .summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .filter-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 600px) {
+            .reports-page {
+                padding: 20px 13px;
+            }
+
+            .summary-grid,
+            .filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-panel,
+            .report-panel {
+                padding: 17px;
+            }
+        }
+
+.report-export-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.export-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 43px;
+    padding: 0 18px;
+    border-radius: 9px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+}
+
+.export-pdf {
+    background: #587967;
+    color: #ffffff;
+}
+
+.export-pdf:hover {
+    background: #405E4D;
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(52, 76, 62, 0.18);
+}
+
+.export-excel {
+    background: #ffffff;
+    color: #405E4D;
+    border-color: #587967;
+}
+
+.export-excel:hover {
+    background: #EEF3EF;
+    color: #344C3E;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(52, 76, 62, 0.10);
+}
+
+.export-icon {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+@media (max-width: 650px) {
+    .report-export-buttons {
+        justify-content: flex-start;
+        width: 100%;
+    }
+
+    .export-btn {
+        flex: 1;
+    }
+}
+
+    </style>
+</head>
+
+<body>
+
+<main class="reports-page">
+
+    <header class="reports-header">
+        <div>
+            <h1>Reports & Analytics</h1>
+            <p>Analyze submitted attendance records across your department.</p>
+        </div>
+
+        
+        <div class="report-export-buttons">
+            <a href="{% url 'dashboard:export_attendance_pdf' %}?{{ request.GET.urlencode }}"
+                class="export-btn export-pdf">
+                <span class="export-icon">↓</span>
+                <span>Download PDF</span>
+            </a>
+
+            <a href="{% url 'dashboard:export_attendance_excel' %}?{{ request.GET.urlencode }}"
+                class="export-btn export-excel">
+                <span class="export-icon">↓</span>
+                <span>Download Excel</span>
+            </a>
+        </div>
+
+
+
+        <a href="{% url 'dashboard:home' %}" class="reports-back">
+            Back to Dashboard
+        </a>
+    </header>
+
+    {% if errors %}
+        <div class="report-errors">
+            {% for error in errors %}
+                <p>{{ error }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <section class="filter-panel">
+        <h2>Filter Attendance Reports</h2>
+
+        <form method="GET">
+
+            <div class="filter-grid">
+
+                <div class="filter-field">
+                    <label for="academic_session">Academic Session</label>
+                    <select name="academic_session" id="academic_session">
+                        <option value="">All Academic Sessions</option>
+                        {% for item in academic_sessions %}
+                            <option value="{{ item.id }}"
+                                {% if selected_session_id == item.id %}selected{% endif %}>
+                                {{ item.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-field">
+                    <label for="semester">Semester</label>
+                    <select name="semester" id="semester">
+                        <option value="">All Semesters</option>
+                        {% for item in semesters %}
+                            <option value="{{ item.id }}"
+                                {% if selected_semester_id == item.id %}selected{% endif %}>
+                                {{ item.academic_session.name }} - {{ item.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-field">
+                    <label for="subject">Subject</label>
+                    <select name="subject" id="subject">
+                        <option value="">All Subjects</option>
+                        {% for item in subjects %}
+                            <option value="{{ item.id }}"
+                                {% if selected_subject_id == item.id %}selected{% endif %}>
+                                {{ item.code }} - {{ item.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-field">
+                    <label for="student">Student</label>
+                    <select name="student" id="student">
+                        <option value="">All Students</option>
+                        {% for item in students %}
+                            <option value="{{ item.id }}"
+                                {% if selected_student_id == item.id %}selected{% endif %}>
+                                {{ item.roll_number }} - {{ item.user.get_full_name|default:item.user.username }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-field">
+                    <label for="start_date">Start Date</label>
+                    <input
+                        type="date"
+                        id="start_date"
+                        name="start_date"
+                        value="{{ start_date_value }}"
+                    >
+                </div>
+
+                <div class="filter-field">
+                    <label for="end_date">End Date</label>
+                    <input
+                        type="date"
+                        id="end_date"
+                        name="end_date"
+                        value="{{ end_date_value }}"
+                    >
+                </div>
+
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="filter-button">
+                    Generate Report
+                </button>
+
+                <a href="{% url 'dashboard:attendance_reports' %}"
+                   class="reset-button">
+                    Reset Filters
+                </a>
+            </div>
+
+        </form>
+    </section>
+
+    <section class="summary-grid">
+
+        <div class="summary-card">
+            <small>Total Attendance Records</small>
+            <strong>{{ total_records }}</strong>
+            <span>Submitted lecture records</span>
+        </div>
+
+        <div class="summary-card">
+            <small>Present</small>
+            <strong>{{ present_count }}</strong>
+            <span>Present attendance records</span>
+        </div>
+
+        <div class="summary-card">
+            <small>Absent</small>
+            <strong>{{ absent_count }}</strong>
+            <span>Absent attendance records</span>
+        </div>
+
+        <div class="summary-card">
+            <small>Overall Attendance</small>
+            <strong>{{ attendance_percentage }}%</strong>
+            <span>{{ attended_count }} attended or excused records</span>
+        </div>
+
+        <div class="summary-card">
+            <small>Late</small>
+            <strong>{{ late_count }}</strong>
+            <span>Late attendance records</span>
+        </div>
+
+        <div class="summary-card">
+            <small>Excused</small>
+            <strong>{{ excused_count }}</strong>
+            <span>Excused attendance records</span>
+        </div>
+
+    </section>
+
+    <section class="report-panel">
+        <h2>Student-wise Attendance Report</h2>
+
+        <div class="report-table-wrapper">
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th>Roll Number</th>
+                        <th>Student Name</th>
+                        <th>Total Records</th>
+                        <th>Present</th>
+                        <th>Absent</th>
+                        <th>Late</th>
+                        <th>Excused</th>
+                        <th>Attendance %</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in student_report %}
+                        <tr>
+                            <td>{{ item.roll_number }}</td>
+                            <td>{{ item.student_name }}</td>
+                            <td>{{ item.total }}</td>
+                            <td>{{ item.present }}</td>
+                            <td>{{ item.absent }}</td>
+                            <td>{{ item.late }}</td>
+                            <td>{{ item.excused }}</td>
+                            <td class="percentage">{{ item.percentage }}%</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="8" class="empty-report">
+                                No attendance records found for these filters.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="report-panel">
+        <h2>Subject-wise Attendance Report</h2>
+
+        <div class="report-table-wrapper">
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th>Academic Session / Semester</th>
+                        <th>Subject Code</th>
+                        <th>Subject Name</th>
+                        <th>Total Records</th>
+                        <th>Present</th>
+                        <th>Absent</th>
+                        <th>Late</th>
+                        <th>Excused</th>
+                        <th>Attendance %</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in subject_report %}
+                        <tr>
+                            <td>{{ item.semester_name }}</td>
+                            <td>{{ item.subject_code }}</td>
+                            <td>{{ item.subject_name }}</td>
+                            <td>{{ item.total }}</td>
+                            <td>{{ item.present }}</td>
+                            <td>{{ item.absent }}</td>
+                            <td>{{ item.late }}</td>
+                            <td>{{ item.excused }}</td>
+                            <td class="percentage">{{ item.percentage }}%</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="9" class="empty-report">
+                                No subject attendance records found.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+</body>
+</html>

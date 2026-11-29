@@ -1,0 +1,73 @@
+{% extends 'academics/academic_base.html' %}
+
+{% block academic_content %}
+<a class="module-back-link" href="{% url 'dashboard:admin_module_page' 'academic' %}">← Back to Academic Management</a>
+
+<div class="module-page-intro">
+    <div>
+        <span class="module-page-kicker">ACADEMIC MANAGEMENT</span>
+        <h1>{{ page_title }}</h1>
+        <p>{{ page_description }}</p>
+    </div>
+    <div class="module-page-symbol" aria-hidden="true">▦</div>
+</div>
+
+<div class="academic-list-toolbar">
+    <div>
+        <h2>Manage {{ page_title }}</h2>
+        <p>{{ total_count }} record{{ total_count|pluralize }} in the database</p>
+    </div>
+    <a class="academic-primary-button" href="{{ create_url }}">
+        ＋ Add {% if page_title == "Timetable" %}Timetable Entry{% else %}{{ page_title|slice:":-1" }}{% endif %}
+    </a>
+</div>
+
+<div class="academic-panel">
+    <form method="get" class="academic-search-form">
+        <label for="academic-search">Search records</label>
+        <div class="academic-search-controls">
+            <input id="academic-search" type="search" name="q" value="{{ search_query }}" placeholder="Search by name, code or related record...">
+            <button type="submit" class="academic-secondary-button">Search</button>
+            {% if search_query %}<a class="academic-reset-link" href="{% url request.resolver_match.view_name %}">Clear</a>{% endif %}
+        </div>
+    </form>
+
+    <div class="academic-table-wrap">
+        <table class="academic-table">
+            <thead><tr>
+                {% for column in columns %}<th>{{ column }}</th>{% endfor %}
+                <th>Actions</th>
+            </tr></thead>
+            <tbody>
+            {% for row in rows %}
+                <tr>
+                    {% for value in row.values %}<td>{{ value }}</td>{% endfor %}
+                    <td class="academic-actions-cell">
+                        <a class="academic-table-action edit" href="{{ row.edit_url }}">Edit</a>
+                        <form method="post" action="{{ row.toggle_url }}" class="academic-inline-form">
+                            {% csrf_token %}
+                            <button type="submit" class="academic-table-action {% if row.is_active %}deactivate{% else %}activate{% endif %}" onclick="return confirm('Are you sure you want to {{ row.toggle_label|lower }} this record?');">{{ row.toggle_label }}</button>
+                        </form>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="{{ columns|length|add:1 }}" class="academic-empty-cell">
+                    <strong>No records found</strong>
+                    <span>{% if search_query %}Try another search term or clear the search.{% else %}Add your first record to get started.{% endif %}</span>
+                </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+        <div class="academic-pagination">
+            <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            <div>
+                {% if page_obj.has_previous %}<a href="?q={{ search_query|urlencode }}&page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+                {% if page_obj.has_next %}<a href="?q={{ search_query|urlencode }}&page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

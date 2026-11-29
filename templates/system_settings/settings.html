@@ -1,0 +1,300 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Settings | Attendance Management System</title>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+
+    <style>
+        .settings-page {
+            max-width: 1050px;
+            margin: 35px auto;
+            padding: 0 22px;
+        }
+
+        .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .settings-header h1 {
+            color: #344C3E;
+            margin-bottom: 6px;
+        }
+
+        .settings-header p {
+            color: #777;
+        }
+
+        .settings-card {
+            background: #fff;
+            border: 1px solid #e8ebe7;
+            border-radius: 14px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.035);
+        }
+
+        .settings-card h2 {
+            color: #405E4D;
+            font-size: 19px;
+            margin-bottom: 8px;
+        }
+
+        .settings-description {
+            color: #777;
+            font-size: 13px;
+            margin-bottom: 22px;
+        }
+
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            padding: 17px 0;
+            border-bottom: 1px solid #edf0ec;
+        }
+
+        .setting-row:last-child {
+            border-bottom: none;
+        }
+
+        .setting-info strong {
+            display: block;
+            color: #344C3E;
+            margin-bottom: 5px;
+        }
+
+        .setting-info small {
+            color: #888;
+        }
+
+        .setting-input {
+            width: 110px;
+            padding: 10px;
+            border: 1px solid #d9dfd9;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        .setting-input:focus {
+            border-color: #587967;
+        }
+
+        .setting-checkbox {
+            width: 19px;
+            height: 19px;
+            accent-color: #587967;
+            cursor: pointer;
+        }
+
+        .settings-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .save-settings-btn {
+            background: #587967;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .save-settings-btn:hover {
+            background: #405E4D;
+        }
+
+        .back-settings-btn {
+            display: inline-block;
+            padding: 11px 18px;
+            background: #eef2ee;
+            color: #405E4D;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .message {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            background: #edf5ee;
+            color: #345c40;
+        }
+
+        .message.error {
+            background: #fff0ed;
+            color: #a33b2d;
+        }
+
+        @media (max-width: 600px) {
+            .setting-row {
+                align-items: flex-start;
+            }
+
+            .settings-card {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="settings-page">
+
+    <header class="settings-header">
+        <div>
+            <h1>System Settings</h1>
+            <p>Manage attendance rules and system permissions.</p>
+        </div>
+
+        <a href="{% url 'dashboard:home' %}" class="back-settings-btn">
+            Back to Dashboard
+        </a>
+    </header>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="message {% if message.tags == 'error' %}error{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <section class="settings-card">
+            <h2>Attendance Rules</h2>
+            <p class="settings-description">
+                Configure the minimum attendance requirements.
+            </p>
+
+            <div class="setting-row">
+                <div class="setting-info">
+                    <strong>Minimum Attendance Threshold</strong>
+                    <small>Students below this percentage receive a warning.</small>
+                </div>
+
+                <input
+                    type="number"
+                    name="attendance_threshold"
+                    class="setting-input"
+                    min="1"
+                    max="100"
+                    value="{{ settings.attendance_threshold }}"
+                    required
+                >
+            </div>
+            <div class="setting-row">
+                <div class="setting-info">
+                    <strong>Late Attendance Credit (%)</strong>
+                    <small>
+                        Percentage of attendance credit awarded when a student arrives late.
+                        Set between 0 and 100. The default is 100%.
+                   </small>
+               </div>
+
+               <input
+                    type="number"
+                    name="late_attendance_credit"
+                    class="setting-input"
+                    min="0"
+                    max="100"
+                    value="{{ settings.late_attendance_credit }}"
+                    required
+                >
+            </div>
+        </section>
+
+        <section class="settings-card">
+            <h2>Teacher Permissions</h2>
+            <p class="settings-description">
+                Control teacher attendance marking access.
+            </p>
+
+            <div class="setting-row">
+                <div class="setting-info">
+                    <strong>Allow Teachers to Mark Attendance</strong>
+                    <small>Enable or disable attendance marking for teachers.</small>
+                </div>
+
+                <input
+                    type="checkbox"
+                    name="teachers_can_mark_attendance"
+                    class="setting-checkbox"
+                    {% if settings.teachers_can_mark_attendance %}checked{% endif %}
+                >
+            </div>
+        </section>
+
+        <section class="settings-card">
+            <h2>Offline Synchronization</h2>
+            <p class="settings-description">
+                Configure the allowed offline attendance synchronization period.
+            </p>
+
+            <div class="setting-row">
+                <div class="setting-info">
+                    <strong>Offline Sync Expiry</strong>
+                    <small>Maximum allowed days for offline synchronization (1–30).</small>
+                </div>
+
+                <input
+                    type="number"
+                    name="offline_sync_expiry_days"
+                    class="setting-input"
+                    min="1"
+                    max="30"
+                    value="{{ settings.offline_sync_expiry_days }}"
+                    required
+                >
+            </div>
+        </section>
+
+        <section class="settings-card">
+            <h2>Student Permissions</h2>
+            <p class="settings-description">
+                Manage student attendance report export access.
+            </p>
+
+            <div class="setting-row">
+                <div class="setting-info">
+                    <strong>Allow Students to Export Reports</strong>
+                    <small>Allow students to download their own attendance reports.</small>
+                </div>
+
+                <input
+                    type="checkbox"
+                    name="students_can_export_reports"
+                    class="setting-checkbox"
+                    {% if settings.students_can_export_reports %}checked{% endif %}
+                >
+            </div>
+        </section>
+
+        <div class="settings-actions">
+            <button type="submit" class="save-settings-btn">
+                Save Settings
+            </button>
+        </div>
+
+    </form>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,232 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Attendance Management System</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #587967;
+            --primary-dark: #405E4D;
+            --sidebar: #344C3E;
+            --background: #F7F6F1;
+            --text-dark: #303B34;
+            --text-light: #727C73;
+            --border: #E7E9E1;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 25px;
+            background: var(--background);
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: var(--text-dark);
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 440px;
+            background: #FFFFFF;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 42px;
+            box-shadow: 0 12px 40px rgba(48, 59, 52, 0.08);
+        }
+
+        .brand {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .brand-icon {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 15px;
+            background: var(--primary);
+            color: white;
+            font-size: 27px;
+            font-weight: bold;
+        }
+
+        .brand h1 {
+            font-size: 23px;
+            margin-bottom: 7px;
+        }
+
+        .brand p {
+            color: var(--text-light);
+            font-size: 14px;
+        }
+
+        .form-heading {
+            margin-bottom: 23px;
+        }
+
+        .form-heading h2 {
+            font-size: 21px;
+            margin-bottom: 5px;
+        }
+
+        .form-heading p {
+            color: var(--text-light);
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 19px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(88, 121, 103, 0.12);
+        }
+
+        .login-button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 7px;
+            border: none;
+            border-radius: 9px;
+            background: var(--primary);
+            color: white;
+            font-size: 15px;
+            font-weight: 650;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .login-button:hover {
+            background: var(--primary-dark);
+        }
+
+        .error-message {
+            background: #F8EAE8;
+            color: #A34E48;
+            border: 1px solid #EED3D0;
+            border-radius: 8px;
+            padding: 11px 13px;
+            margin-bottom: 18px;
+            font-size: 13px;
+        }
+
+        .footer {
+            margin-top: 27px;
+            padding-top: 19px;
+            border-top: 1px solid var(--border);
+            text-align: center;
+            color: var(--text-light);
+            font-size: 12px;
+        }
+
+        @media (max-width: 480px) {
+            .login-container {
+                padding: 30px 23px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="login-container">
+
+        <div class="brand">
+            <div class="brand-icon">A</div>
+            <h1>Attendance Management System</h1>
+            <p>Academic Attendance Portal</p>
+        </div>
+
+        <div class="form-heading">
+            <h2>Welcome Back</h2>
+            <p>Enter your account credentials to continue.</p>
+        </div>
+
+        {% if form.errors %}
+            <div class="error-message">
+                Invalid username or password. Please try again.
+            </div>
+        {% endif %}
+
+        {% if next %}
+            {% if user.is_authenticated %}
+                <div class="error-message">
+                    Your account does not have permission to access that page.
+                </div>
+            {% endif %}
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+
+            <input type="hidden" name="next" value="{{ next|default:'' }}">
+
+            <div class="form-group">
+                <label for="id_username">Username</label>
+                <input
+                    type="text"
+                    name="username"
+                    id="id_username"
+                    placeholder="Enter your username"
+                    autocomplete="username"
+                    required
+                    autofocus
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="id_password">Password</label>
+                <input
+                    type="password"
+                    name="password"
+                    id="id_password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="login-button">
+                Sign In
+            </button>
+        </form>
+
+        <div class="footer">
+            Attendance Management System
+        </div>
+
+    </main>
+
+</body>
+</html>

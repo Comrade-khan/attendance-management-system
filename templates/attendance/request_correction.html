@@ -1,0 +1,294 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Attendance Correction Request | AttendFlow</title>
+
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">A</div>
+
+            <div>
+                <h2>AttendFlow</h2>
+                <span>Teacher Portal</span>
+            </div>
+        </div>
+
+        <div class="sidebar-label">TEACHER MENU</div>
+
+        <nav class="sidebar-nav">
+
+            <a href="{% url 'dashboard:home' %}" class="nav-link">
+                Dashboard
+            </a>
+
+            <a href="{% url 'dashboard:home' %}#timetable" class="nav-link">
+                My Timetable
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="system-status">
+                <span class="status-dot"></span>
+                Teacher Portal
+            </div>
+
+            <p>Attendance Management System</p>
+            <p>Version 1.0</p>
+        </div>
+
+    </aside>
+
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <div class="breadcrumb">
+                    Home / Attendance / Correction Request
+                </div>
+
+                <h2>Correction Request</h2>
+            </div>
+
+            <div class="topbar-right">
+
+                <div class="profile-avatar">
+                    {{ request.user.first_name|first|upper|default:"T" }}
+                </div>
+
+                <form method="post" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+
+                    <button type="submit" class="logout-button">
+                        Logout
+                    </button>
+                </form>
+
+            </div>
+
+        </header>
+
+
+        <section class="content-area">
+
+            <div class="welcome-section">
+
+                <div>
+                    <span class="welcome-label">
+                        ATTENDANCE MANAGEMENT
+                    </span>
+
+                    <h1>Request Attendance Correction</h1>
+
+                    <p>
+                        {{ timetable.semester_subject.subject.name }}
+                        |
+                        {{ session.date|date:"d M Y" }}
+                    </p>
+                </div>
+
+                <div class="welcome-icon">A</div>
+
+            </div>
+
+
+            {% if error_message %}
+
+                <div class="attendance-message error-message">
+                    {{ error_message }}
+                </div>
+
+            {% endif %}
+
+
+            <div class="section-heading">
+                <div>
+                    <h2>Correction Details</h2>
+
+                    <p>
+                        Select the student, choose the correct status,
+                        and explain why the attendance needs correction.
+                    </p>
+                </div>
+            </div>
+
+
+            <div class="student-roster">
+
+                <div class="roster-header">
+                    <div>
+                        <h3>Submit a Request</h3>
+
+                        <p>
+                            Lecture date: {{ session.date|date:"d M Y" }}
+                        </p>
+                    </div>
+                </div>
+
+
+                {% if record_rows %}
+
+                    <form method="post" class="correction-form">
+
+                        {% csrf_token %}
+
+                        <div class="correction-field">
+
+                            <label for="record_id">
+                                Select Student
+                            </label>
+
+                            <select
+                                name="record_id"
+                                id="record_id"
+                                required
+                            >
+
+                                <option value="">
+                                    Choose a student
+                                </option>
+
+                                {% for row in record_rows %}
+
+                                    <option
+                                        value="{{ row.record.id }}"
+                                        {% if row.has_pending %}disabled{% endif %}
+                                    >
+
+                                        {{ row.record.student.user.get_full_name|default:row.record.student.user.username }}
+                                        — {{ row.record.student.roll_number }}
+                                        (Current: {{ row.record.get_status_display }})
+
+                                        {% if row.has_pending %}
+                                            — Pending request exists
+                                        {% endif %}
+
+                                    </option>
+
+                                {% endfor %}
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="correction-field">
+
+                            <label for="requested_status">
+                                Requested Attendance Status
+                            </label>
+
+                            <select
+                                name="requested_status"
+                                id="requested_status"
+                                required
+                            >
+
+                                <option value="">
+                                    Select new status
+                                </option>
+
+                                {% for status_value, status_label in status_choices %}
+
+                                    <option value="{{ status_value }}">
+                                        {{ status_label }}
+                                    </option>
+
+                                {% endfor %}
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="correction-field">
+
+                            <label for="reason">
+                                Reason for Correction
+                            </label>
+
+                            <textarea
+                                name="reason"
+                                id="reason"
+                                rows="5"
+                                maxlength="500"
+                                required
+                                placeholder="Explain why this student's attendance needs correction..."
+                            ></textarea>
+
+                            <small>
+                                Maximum 500 characters.
+                            </small>
+
+                        </div>
+
+
+                        <div class="attendance-actions">
+
+                            <a
+                                href="{% url 'attendance:mark_attendance' timetable.id %}?date={{ session.date|date:'Y-m-d' }}"
+                                class="attendance-secondary-button"
+                            >
+                                Back to Attendance
+                            </a>
+
+                            <button
+                                type="submit"
+                                class="attendance-primary-button"
+                                onclick="return confirm('Submit this correction request for administrator review?');"
+                            >
+                                Submit Correction Request
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                {% else %}
+
+                    <div class="roster-empty">
+
+                        <h3>No Attendance Records</h3>
+
+                        <p>
+                            There are no student attendance records
+                            available for correction in this session.
+                        </p>
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+
+        <footer class="footer">
+            Attendance Management System &copy; 2026.
+            All rights reserved.
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,377 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Correction Requests | AttendFlow</title>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+
+    <style>
+        .review-page {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 35px;
+        }
+
+        .review-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .review-header h1 {
+            color: #344C3E;
+            margin: 0 0 8px;
+        }
+
+        .review-header p {
+            color: #777;
+            margin: 0;
+        }
+
+        .review-back {
+            display: inline-block;
+            background: #587967;
+            color: white;
+            text-decoration: none;
+            padding: 11px 18px;
+            border-radius: 8px;
+        }
+
+        .review-message {
+            padding: 13px 16px;
+            margin-bottom: 18px;
+            border-radius: 8px;
+            background: #edf4ee;
+            color: #405E4D;
+        }
+
+        .request-card {
+            background: white;
+            border: 1px solid #e8e6df;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        .request-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .request-top h2 {
+            color: #344C3E;
+            font-size: 19px;
+            margin: 0;
+        }
+
+        .request-status {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            background: #f2eee2;
+            color: #796638;
+        }
+
+        .request-status.approved {
+            background: #e7f3e9;
+            color: #357447;
+        }
+
+        .request-status.rejected {
+            background: #f9e9e7;
+            color: #a3443c;
+        }
+
+        .request-details {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .detail-item {
+            background: #f8f7f3;
+            border-radius: 8px;
+            padding: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        .detail-item small {
+            display: block;
+            color: #777;
+            margin-bottom: 5px;
+        }
+
+        .detail-item strong {
+            color: #344C3E;
+        }
+
+        .request-reason {
+            background: #f8f7f3;
+            border-left: 4px solid #587967;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .request-reason p {
+            margin: 7px 0 0;
+            color: #555;
+            overflow-wrap: anywhere;
+        }
+
+        .review-form label {
+            display: block;
+            font-weight: 600;
+            color: #344C3E;
+            margin-bottom: 8px;
+        }
+
+        .review-form textarea {
+            width: 100%;
+            min-height: 85px;
+            padding: 12px;
+            border: 1px solid #d8d8cf;
+            border-radius: 8px;
+            resize: vertical;
+            font: inherit;
+            box-sizing: border-box;
+            margin-bottom: 13px;
+        }
+
+        .review-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .review-actions button {
+            border: none;
+            border-radius: 7px;
+            padding: 11px 20px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .approve-button {
+            background: #587967;
+        }
+
+        .reject-button {
+            background: #a94d45;
+        }
+
+        .review-notes {
+            background: #f8f7f3;
+            padding: 14px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .empty-requests {
+            background: white;
+            border: 1px solid #e8e6df;
+            border-radius: 12px;
+            padding: 45px 20px;
+            text-align: center;
+            color: #777;
+        }
+
+        @media (max-width: 650px) {
+            .review-page {
+                padding: 20px 14px;
+            }
+
+            .request-details {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="review-page">
+
+        <header class="review-header">
+            <div>
+                <h1>Attendance Correction Requests</h1>
+                <p>Review and manage teacher-submitted attendance corrections.</p>
+            </div>
+
+            <a href="{% url 'dashboard:home' %}" class="review-back">
+                Back to Dashboard
+            </a>
+        </header>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="review-message">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% for correction in correction_requests %}
+
+            <section class="request-card">
+
+                <div class="request-top">
+                    <h2>Request #{{ correction.id }}</h2>
+
+                    <span class="request-status
+                        {% if correction.status == 'APPROVED' %}approved
+                        {% elif correction.status == 'REJECTED' %}rejected
+                        {% endif %}">
+                        {{ correction.get_status_display }}
+                    </span>
+                </div>
+
+                <div class="request-details">
+
+                    <div class="detail-item">
+                        <small>Student Name</small>
+                        <strong>{{ correction.record.student.user.get_full_name|default:correction.record.student.user.username }}</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <small>Roll Number</small>
+                        <strong>{{ correction.record.student.roll_number }}</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <small>Subject</small>
+                        <strong>{{ correction.record.session.timetable.semester_subject.subject.name }}</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <small>Semester</small>
+                        <strong>
+                            {{ correction.record.session.timetable.semester_subject.semester.academic_session.name }}
+                            - {{ correction.record.session.timetable.semester_subject.semester.name }}
+                        </strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <small>Teacher</small>
+                        <strong>{{ correction.requested_by.user.get_full_name|default:correction.requested_by.user.username }}</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <small>Lecture Date</small>
+                        <strong>{{ correction.record.session.date|date:"d M Y" }}</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <small>Original Attendance</small>
+                        <strong>{{ correction.get_current_status_display }}</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <small>Requested Attendance</small>
+                        <strong>{{ correction.get_requested_status_display }}</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <small>Request Submitted</small>
+                        <strong>{{ correction.created_at|date:"d M Y, h:i A" }}</strong>
+                    </div>
+
+                </div>
+
+                <div class="request-reason">
+                    <strong>Teacher's Reason</strong>
+                    <p>{{ correction.reason }}</p>
+                </div>
+
+                {% if correction.status == 'PENDING' %}
+
+                    <form method="POST" class="review-form">
+                        {% csrf_token %}
+
+                        <input
+                            type="hidden"
+                            name="request_id"
+                            value="{{ correction.id }}"
+                        >
+
+                        <label for="notes-{{ correction.id }}">
+                            Administrator Notes (Optional)
+                        </label>
+
+                        <textarea
+                            id="notes-{{ correction.id }}"
+                            name="reviewer_notes"
+                            placeholder="Enter your review comments..."
+                        ></textarea>
+
+                        <div class="review-actions">
+                            <button
+                                type="submit"
+                                name="action"
+                                value="approve"
+                                class="approve-button"
+                            >
+                                Approve Request
+                            </button>
+
+                            <button
+                                type="submit"
+                                name="action"
+                                value="reject"
+                                class="reject-button"
+                            >
+                                Reject Request
+                            </button>
+                        </div>
+                    </form>
+
+                {% else %}
+
+                    <div class="review-notes">
+                        <strong>Reviewed By:</strong>
+                        {% if correction.reviewed_by %}
+                            {{ correction.reviewed_by.get_full_name|default:correction.reviewed_by.username }}
+                        {% else %}
+                            —
+                        {% endif %}
+
+                        <br>
+
+                        <strong>Review Date:</strong>
+                        {{ correction.reviewed_at|date:"d M Y, h:i A"|default:"—" }}
+
+                        <br>
+
+                        <strong>Administrator Notes:</strong>
+                        <p>{{ correction.reviewer_notes|default:"No notes provided." }}</p>
+                    </div>
+
+                {% endif %}
+
+            </section>
+
+        {% empty %}
+
+            <div class="empty-requests">
+                <h2>No Correction Requests</h2>
+                <p>There are currently no attendance correction requests to review.</p>
+            </div>
+
+        {% endfor %}
+
+    </main>
+</body>
+</html>

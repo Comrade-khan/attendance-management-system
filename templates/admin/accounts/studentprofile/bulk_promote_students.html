@@ -1,0 +1,42 @@
+
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div id="content-main">
+
+    <h1>Bulk Student Promotion</h1>
+
+    <p>
+        You are about to promote
+        <strong>{{ students|length }}</strong>
+    </p>
+
+    <p><strong>Selected students:</strong></p>
+
+    <ul>
+        {% for student in students %}
+            <li>{{ student.roll_number }} — {{ student.user.get_full_name }}</li>
+            <input type="hidden" name="_selected_action" value="{{ student.pk }}">
+        {% endfor %}
+    </ul>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <input type="hidden" name="action" value="bulk_promote_students">
+        <input type="hidden" name="confirm_bulk_promotion" value="1">
+
+        {% for student in students %}
+            <input type="hidden" name="_selected_action" value="{{ student.pk }}">
+        {% endfor %}
+
+        {{ form.as_p }}
+
+        <div class="submit-row">
+            <input type="submit" value="Promote Selected Students" class="default">
+            <a href="{{ cancel_url }}" class="button">Cancel</a>
+        </div>
+    </form>
+
+</div>
+{% endblock %}

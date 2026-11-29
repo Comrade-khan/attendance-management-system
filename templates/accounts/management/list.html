@@ -1,0 +1,68 @@
+{% extends 'accounts/management/base.html' %}
+{% block user_management_content %}
+<a class="module-back-link" href="{% url 'accounts:user_management:home' %}">← Back to User Management</a>
+<div class="um-page-heading">
+    <div><span class="module-page-kicker">USER MANAGEMENT</span><h1>{{ page_title }}</h1><p>{{ description }}</p></div>
+    {% if add_url %}<a class="um-primary-button" href="{{ add_url }}">＋ {{ add_label }}</a>{% endif %}
+</div>
+<div class="um-toolbar">
+    <form method="get" class="um-search-form">
+        <input type="search" name="q" value="{{ query }}" placeholder="Search records..." aria-label="Search records">
+        {% if role_choices %}<select name="role"><option value="">All roles</option>{% for value,label in role_choices %}<option value="{{ value }}" {% if selected_role == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>{% endif %}
+        {% if role_choices %}<select name="status"><option value="">All account statuses</option><option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option><option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Deactivated</option></select>{% endif %}
+        <button class="um-secondary-button" type="submit">Search</button>
+        {% if query or selected_role or selected_status %}<a class="um-reset-link" href="{{ request.path }}">Clear</a>{% endif %}
+    </form>
+    {% if extra_url %}<a class="um-secondary-button" href="{{ extra_url }}">{{ extra_label }}</a>{% endif %}
+</div>
+<div class="um-table-card">
+    <div class="um-table-wrap">
+        <table class="um-table">
+            <thead><tr>{% for column in columns %}<th>{{ column }}</th>{% endfor %}<th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+                <tr>
+                    {% for cell in row.cells %}<td>{{ cell|default:'—' }}</td>{% endfor %}
+                    <td><span class="um-status {{ row.status_class|default:'neutral' }}">{{ row.status|default:'—' }}</span></td>
+                    <td class="um-actions">
+                        {% if row.edit_url %}<a class="um-table-link" href="{{ row.edit_url }}">Edit</a>{% endif %}
+                        {% if row.reset_password_url %}
+                            <a class="um-table-link" href="{{ row.reset_password_url }}">
+                                 Reset Password
+                            </a>
+                        {% endif %}
+                        {% if row.toggle_url %}
+                            <form
+                                method="post"
+                                action="{{ row.toggle_url }}"
+                                data-confirm="{{ row.toggle_confirm|default:'Are you sure?' }}"
+                                onsubmit="return confirm(this.dataset.confirm);"
+                            >
+                                {% csrf_token %}
+                                <button
+                                    class="um-text-button {% if row.status_class == 'active' %}danger{% endif %}"
+                                    type="submit"
+                                >
+                                    {{ row.toggle_label }}
+                                </button>
+                            </form>
+                        {% endif %}
+
+                        {% if row.no_actions %}
+                            <span class="um-muted">Read only</span>
+                        {% endif %}
+
+                        {% if not row.edit_url and not row.toggle_url and not row.no_actions %}
+                            <span class="um-muted">Protected</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="{{ columns|length|add:2 }}" class="um-empty">No records found. Try another search or create a new record.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="um-table-footer">{{ rows|length }} record(s) shown</div>
+</div>
+{% endblock %}

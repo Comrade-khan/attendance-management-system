@@ -1,0 +1,36 @@
+
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div id="content-main">
+
+    <h1>Promote Student</h1>
+
+    <p>
+        <strong>Student:</strong>
+        {{ student.user.get_full_name|default:student.user.username }}
+    </p>
+
+    <p>
+        <strong>Roll Number:</strong>
+        {{ student.roll_number }}
+    </p>
+
+    <p>
+        <strong>Current Semester:</strong>
+        {{ student.semester }}
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <div class="submit-row">
+            <input type="submit" value="Promote Student" class="default">
+            <a href="{{ cancel_url }}" class="button">Cancel</a>
+        </div>
+    </form>
+
+</div>
+{% endblock %}

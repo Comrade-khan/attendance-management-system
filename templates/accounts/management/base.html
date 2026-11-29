@@ -1,0 +1,64 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title }} | AttendFlow</title>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=20261126-final">
+    <link rel="stylesheet" href="{% static 'css/user_management.css' %}?v=20261126-1">
+</head>
+<body>
+<div class="app-container">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">A</div>
+            <div><h2>AttendFlow</h2><span>Management System</span></div>
+        </div>
+        <div class="sidebar-label">MAIN MENU</div>
+        <nav class="sidebar-nav" aria-label="Main navigation">
+            <a href="{% url 'dashboard:home' %}" class="nav-link"><span class="nav-icon">⌂</span>Dashboard</a>
+            <a href="{% url 'dashboard:admin_module_page' 'academic' %}" class="nav-link"><span class="nav-icon">▦</span>Academic Management</a>
+            <a href="{% url 'dashboard:admin_module_page' 'users' %}" class="nav-link active"><span class="nav-icon">♙</span>User Management</a>
+            <a href="{% url 'dashboard:admin_module_page' 'attendance' %}" class="nav-link"><span class="nav-icon">✓</span>Attendance Management</a>
+            <a href="{% url 'dashboard:admin_module_page' 'timetable' %}" class="nav-link"><span class="nav-icon">▤</span>Timetable Management</a>
+            <a href="{% url 'dashboard:attendance_reports' %}" class="nav-link"><span class="nav-icon">▥</span>Reports &amp; Analytics</a>
+            <a href="{% url 'system_settings:settings' %}" class="nav-link"><span class="nav-icon">⚙</span>System Settings</a>
+        </nav>
+        <div class="sidebar-bottom">
+            <div class="system-status"><span class="status-dot"></span>Administration Portal</div>
+            <p>Attendance Management System</p><p>Version 1.0</p>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <div class="breadcrumb">Home / User Management / {{ page_title }}</div>
+                <h2>{{ page_title }}</h2>
+            </div>
+            <div class="topbar-right">
+                <div class="preview-badge">ADMINISTRATOR</div>
+                <div class="profile-avatar">{{ request.user.first_name|default:request.user.username|slice:":1"|upper }}</div>
+                <form method="post" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-button">Logout</button>
+                </form>
+            </div>
+        </header>
+
+        <section class="content-area um-content">
+            {% if messages %}
+                <div class="um-messages">
+                    {% for message in messages %}
+                        <div class="um-message {{ message.tags }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% block user_management_content %}{% endblock %}
+        </section>
+        <footer class="footer">Attendance Management System &copy; 2026. All rights reserved.</footer>
+    </main>
+</div>
+</body>
+</html>

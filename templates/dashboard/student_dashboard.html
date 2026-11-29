@@ -1,0 +1,551 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Dashboard | AttendFlow</title>
+
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">A</div>
+
+            <div>
+                <h2>AttendFlow</h2>
+                <span>Student Portal</span>
+            </div>
+        </div>
+
+        <div class="sidebar-label">STUDENT MENU</div>
+
+        <nav class="sidebar-nav">
+            <a href="{% url 'dashboard:home' %}" class="nav-link">
+                My Dashboard
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="system-status">
+                <span class="status-dot"></span>
+                Student Portal
+            </div>
+
+            <p>Attendance Management System</p>
+            <p>Version 1.0</p>
+        </div>
+
+    </aside>
+
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Topbar -->
+        <header class="topbar">
+
+            <div>
+                <div class="breadcrumb">
+                    Home / Student Dashboard
+                </div>
+
+                <h2>Student Dashboard</h2>
+            </div>
+
+            <div class="topbar-right">
+
+                <div class="profile-avatar">
+                    {{ request.user.first_name|first|upper|default:"S" }}
+                </div>
+
+                <form method="post" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+
+                    <button type="submit" class="logout-button">
+                        Logout
+                    </button>
+                </form>
+
+            </div>
+
+        </header>
+
+
+        <!-- Page Content -->
+        <section class="content-area">
+
+            <!-- Welcome Section -->
+            <div class="welcome-section">
+
+                <div>
+                    <span class="welcome-label">
+                        STUDENT ATTENDANCE PORTAL
+                    </span>
+
+                    <h1>
+                        Welcome,
+                        {{ request.user.first_name|default:request.user.username }}
+                    </h1>
+
+                    <p>
+                        View your attendance records, subject summaries
+                        and attendance performance.
+                    </p>
+                </div>
+
+                <div class="welcome-icon">S</div>
+
+            </div>
+
+
+            <!-- Attendance Warning -->
+            {% if low_attendance %}
+                <div class="attendance-message error-message">
+                    Your overall attendance is
+                    {{ overall_percentage }}%.
+                    It is below the required
+                    {{ attendance_threshold }}% threshold.
+                    Please improve your attendance.
+                </div>
+            {% endif %}
+
+
+            <!-- Attendance Summary -->
+            <div class="section-heading">
+
+                <div>
+                    <h2>Attendance Overview</h2>
+                    <p>Your attendance summary for the selected records.</p>
+                </div>
+
+            </div>
+
+
+            <div class="student-summary-grid">
+
+                <div class="module-card student-summary-card">
+                    <span class="student-summary-label">
+                        Overall Attendance
+                    </span>
+
+                    <h3>{{ overall_percentage }}%</h3>
+
+                    <p>
+                        Required: {{ attendance_threshold }}%
+                    </p>
+                </div>
+
+
+                <div class="module-card student-summary-card">
+                    <span class="student-summary-label">
+                        Total Lectures
+                    </span>
+
+                    <h3>{{ total_lectures }}</h3>
+
+                    <p>Submitted sessions, including Excused</p>
+                </div>
+
+
+                <div class="module-card student-summary-card">
+                    <span class="student-summary-label">
+                        Attendance Credits
+                    </span>
+
+                    <h3>{{ attended_count|floatformat:2 }}</h3>
+
+                    <p>
+                        Present + Late credit ({{ late_attendance_credit }}%)
+                    </p>
+                </div>
+
+
+                <div class="module-card student-summary-card">
+                    <span class="student-summary-label">
+                        Absent
+                    </span>
+
+                    <h3>{{ absent_count }}</h3>
+
+                    <p>Lectures missed</p>
+                </div>
+
+            </div>
+
+
+            <!-- Additional Status Summary -->
+            <div class="student-status-summary">
+
+                <div>
+                    <span class="status-summary-dot present-dot"></span>
+                    Present:
+                    <strong>{{ present_count }}</strong>
+                </div>
+
+                <div>
+                    <span class="status-summary-dot late-dot"></span>
+                    Late:
+                    <strong>{{ late_count }}</strong>
+                </div>
+
+                <div>
+                    <span class="status-summary-dot excused-dot"></span>
+                    Excused:
+                    <strong>{{ excused_count }}</strong>
+                </div>
+
+                <div>
+                    <span class="status-summary-dot absent-dot"></span>
+                    Absent:
+                    <strong>{{ absent_count }}</strong>
+                </div>
+
+            </div>
+
+
+            <!-- Filters -->
+            <div class="section-heading">
+
+                <div>
+                    <h2>Filter Attendance</h2>
+                    <p>Select a semester or subject to view specific records.</p>
+                </div>
+
+            </div>
+
+
+            <div class="student-filter-card">
+
+                <form method="get" class="student-filters">
+
+                    <div class="student-filter-field">
+                        <label for="semester-filter">
+                            Academic Semester
+                        </label>
+
+                        <select
+                            name="semester"
+                            id="semester-filter"
+                        >
+                            <option value="0">
+                                All Semesters
+                            </option>
+
+                            {% for option in semester_options %}
+                                <option
+                                    value="{{ option.id }}"
+                                    {% if selected_semester_id == option.id %}selected{% endif %}
+                                >
+                                    {{ option.label }}
+                                </option>
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+
+                    <div class="student-filter-field">
+                        <label for="subject-filter">
+                            Subject
+                        </label>
+
+                        <select
+                            name="subject"
+                            id="subject-filter"
+                        >
+                            <option value="0">
+                                All Subjects
+                            </option>
+
+                            {% for option in subject_options %}
+                                <option
+                                    value="{{ option.id }}"
+                                    {% if selected_subject_id == option.id %}selected{% endif %}
+                                >
+                                    {{ option.label }}
+                                </option>
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+
+                    <div class="student-filter-actions">
+                        <button
+                            type="submit"
+                            class="attendance-primary-button"
+                        >
+                            Apply Filters
+                        </button>
+
+                        <a
+                            href="{% url 'dashboard:home' %}"
+                            class="attendance-secondary-button"
+                        >
+                            Clear Filters
+                        </a>
+                    </div>
+
+                </form>
+
+            </div>
+
+             {% if can_export_reports %}
+             <!-- Student Report Export -->
+            <div class="section-heading">
+                <div>
+                    <h2>Export My Attendance</h2>
+                    <p>Download your personal attendance report.</p>
+                </div>
+            </div>
+
+            <div class="student-filter-card">
+                <div class="student-filter-actions">
+
+                    <a
+                         href="{% url 'dashboard:export_attendance_pdf' %}?semester={{ selected_semester_id }}&subject={{ selected_subject_id }}"
+                         class="attendance-primary-button"
+                     >
+                         Download PDF
+                    </a>
+
+                    <a
+                         href="{% url 'dashboard:export_attendance_excel' %}?semester={{ selected_semester_id }}&subject={{ selected_subject_id }}"
+                         class="attendance-secondary-button"
+                     >
+                         Download Excel
+                    </a>
+
+                </div>
+            </div>
+         {% endif %}
+
+
+            <!-- Subject-wise Attendance -->
+            <div class="section-heading">
+
+                <div>
+                    <h2>Subject-wise Attendance</h2>
+                    <p>Your attendance performance in each subject.</p>
+                </div>
+
+            </div>
+
+
+            <div class="student-roster">
+
+                {% if subject_stats %}
+
+                    <div class="roster-table-wrapper">
+
+                        <table class="roster-table">
+
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Subject</th>
+                                    <th>Semester</th>
+                                    <th>Recorded</th>
+                                    <th>Present</th>
+                                    <th>Late</th>
+                                    <th>Excused</th>
+                                    <th>Absent</th>
+                                    <th>Percentage</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for stats in subject_stats %}
+
+                                    <tr>
+
+                                        <td>{{ forloop.counter }}</td>
+
+                                        <td>
+                                            <strong>{{ stats.subject_name }}</strong>
+                                            <br>
+                                            <small>{{ stats.subject_code }}</small>
+                                        </td>
+
+                                        <td>{{ stats.semester_name }}</td>
+
+                                        <td>{{ stats.total }}</td>
+
+                                        <td>{{ stats.present }}</td>
+
+                                        <td>{{ stats.late }}</td>
+
+                                        <td>{{ stats.excused }}</td>
+
+                                        <td>{{ stats.absent }}</td>
+
+                                        <td>
+                                            <strong>
+                                                {{ stats.percentage }}%
+                                            </strong>
+
+                                            {% if stats.low_attendance %}
+                                                <span class="attendance-warning-label">
+                                                    Below Target
+                                                </span>
+                                            {% endif %}
+                                        </td>
+
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                {% else %}
+
+                    <div class="roster-empty">
+                        <div class="empty-icon">i</div>
+
+                        <h3>No Attendance Records</h3>
+
+                        <p>
+                            No submitted attendance records were found
+                            for the selected filters.
+                        </p>
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- Attendance History -->
+            <div class="section-heading">
+
+                <div>
+                    <h2>Attendance History</h2>
+                    <p>Your lecture-wise attendance records.</p>
+                </div>
+
+            </div>
+
+
+            <div class="student-roster">
+
+                {% if attendance_records %}
+
+                    <div class="roster-table-wrapper">
+
+                        <table class="roster-table">
+
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Lecture Date</th>
+                                    <th>Subject</th>
+                                    <th>Semester</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for record in attendance_records %}
+
+                                    <tr>
+
+                                        <td>{{ forloop.counter }}</td>
+
+                                        <td>
+                                            {{ record.session.date|date:"d M Y" }}
+                                        </td>
+
+                                        <td>
+                                            {{ record.session.timetable.semester_subject.subject.name }}
+                                        </td>
+
+                                        <td>
+                                            {{ record.session.timetable.semester_subject.semester.name }}
+                                        </td>
+
+                                        <td>
+                                            <span class="student-status-pill status-{{ record.status|lower }}">
+                                                {{ record.get_status_display }}
+                                            </span>
+                                        </td>
+
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                {% else %}
+
+                    <div class="roster-empty">
+                        <div class="empty-icon">i</div>
+
+                        <h3>No Attendance History</h3>
+
+                        <p>
+                            Your submitted attendance records will appear here.
+                        </p>
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- Information Notice -->
+            <div class="development-notice">
+
+                <div class="notice-icon">i</div>
+
+                <div>
+                    <h3>Attendance Information</h3>
+
+                    <p>
+                            This dashboard displays attendance from finalized
+                            lecture sessions only. Draft attendance is not
+                            included. Your attendance records are read-only.
+                            Excused lectures are excluded from the attendance
+                            percentage calculation. Late lectures receive
+                            {{ late_attendance_credit }}% attendance credit.
+                    </p>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Footer -->
+        <footer class="footer">
+            Attendance Management System &copy; 2026.
+            All rights reserved.
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>

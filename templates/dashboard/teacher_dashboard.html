@@ -1,0 +1,293 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Teacher Dashboard | AttendFlow</title>
+
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">A</div>
+            <div>
+                <h2>AttendFlow</h2>
+                <span>Teacher Portal</span>
+            </div>
+        </div>
+
+        <div class="sidebar-label">TEACHER MENU</div>
+
+        <nav class="sidebar-nav">
+            <a href="#overview" class="nav-link active">
+                Dashboard
+            </a>
+
+            <a href="#subjects" class="nav-link">
+                My Subjects
+            </a>
+
+            <a href="#timetable" class="nav-link">
+                My Timetable
+            </a>
+
+            <a href="#attendance" class="nav-link">
+                Attendance
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="system-status">
+                <span class="status-dot"></span>
+                Teacher Portal
+            </div>
+            <p>Attendance Management System</p>
+            <p>Version 1.0</p>
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <div class="breadcrumb">Home / Teacher Dashboard</div>
+                <h2>Teacher Dashboard</h2>
+            </div>
+
+            <div class="topbar-right">
+
+                <div class="profile-avatar">
+                    {{ request.user.first_name|first|upper|default:"T" }}
+                </div>
+
+                <form method="post" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-button">
+                        Logout
+                    </button>
+                </form>
+
+            </div>
+
+        </header>
+
+        <section class="content-area" id="overview">
+
+            <div class="welcome-section">
+                <div>
+                    <span class="welcome-label">TEACHER PORTAL</span>
+
+                    <h1>
+                        Welcome,
+                        {{ request.user.get_full_name|default:request.user.username }}
+                    </h1>
+
+                    <p>
+                        View your assigned subjects and class timetable
+                        from your teacher dashboard.
+                    </p>
+                </div>
+
+                <div class="welcome-icon">T</div>
+            </div>
+
+
+            <!-- Teacher Statistics -->
+
+            <div class="section-heading">
+                <div>
+                    <h2>My Overview</h2>
+                    <p>Your teaching information at a glance.</p>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <div class="stat-icon blue">S</div>
+
+                    <div class="stat-info">
+                        <span>Assigned Subjects</span>
+                        <h3>{{ subject_count }}</h3>
+                        <p>Active subject assignments</p>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon green">C</div>
+
+                    <div class="stat-info">
+                        <span>Scheduled Classes</span>
+                        <h3>{{ class_count }}</h3>
+                        <p>Active timetable entries</p>
+                    </div>
+                </div>
+
+            </div>
+
+
+            <!-- Assigned Subjects -->
+
+            <div class="section-heading" id="subjects">
+                <div>
+                    <h2>My Assigned Subjects</h2>
+                    <p>Subjects assigned to your teacher account.</p>
+                </div>
+            </div>
+
+            <div class="modules-grid">
+
+                {% for assignment in assigned_subjects %}
+
+                    <div class="module-card">
+
+                        <div class="module-icon blue">S</div>
+
+                        <h3>
+                            {{ assignment.semester_subject.subject.name }}
+                        </h3>
+
+                        <p>
+                            Subject Code:
+                            {{ assignment.semester_subject.subject.code }}
+                        </p>
+
+                        <p>
+                            Semester:
+                            {{ assignment.semester_subject.semester.name }}
+                        </p>
+
+                        <p>
+                            Academic Session:
+                            {{ assignment.semester_subject.semester.academic_session.name }}
+                        </p>
+
+                    </div>
+
+                {% empty %}
+
+                    <div class="development-notice">
+                        <div class="notice-icon">i</div>
+                        <div>
+                            <h3>No Subjects Assigned</h3>
+                            <p>
+                                You currently have no active subject assignments.
+                                Please contact your administrator.
+                            </p>
+                        </div>
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+
+            <!-- Timetable -->
+
+            <div class="section-heading" id="timetable">
+                <div>
+                    <h2>My Class Timetable</h2>
+                    <p>Your currently active scheduled classes.</p>
+                </div>
+            </div>
+
+            <div class="modules-grid">
+
+                {% for entry in timetable_entries %}
+
+                    <div class="module-card">
+
+                        <div class="module-icon green">T</div>
+
+                        <h3>
+                            {{ entry.semester_subject.subject.name }}
+                        </h3>
+
+                        <p>
+                            Day: {{ entry.get_day_display }}
+                        </p>
+
+                        <p>
+                            Time: {{ entry.start_time|time:"h:i A" }}
+                            – {{ entry.end_time|time:"h:i A" }}
+                        </p>
+
+                        <p>
+                            Semester:
+                            {{ entry.semester_subject.semester.name }}
+                        </p>
+
+                        <p>
+                            Classroom:
+                            {{ entry.classroom|default:"Not specified" }}
+                            <a href="{% url 'attendance:mark_attendance' entry.id %}"
+                                class="logout-button">
+                                View Attendance
+                             </a>
+                        </p>
+
+                    </div>
+
+                {% empty %}
+
+                    <div class="development-notice">
+                        <div class="notice-icon">i</div>
+                        <div>
+                            <h3>No Timetable Available</h3>
+                            <p>
+                                No active classes have been scheduled
+                                for your account yet.
+                            </p>
+                        </div>
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+
+            <!-- Attendance Section -->
+
+            <div class="section-heading" id="attendance">
+                <div>
+                    <h2>Attendance Management</h2>
+                    <p>Manage lecture-wise student attendance.</p>
+                </div>
+            </div>
+
+            <div class="development-notice">
+                <div class="notice-icon">i</div>
+
+                <div>
+                    <h3>Attendance Module</h3>
+                    <p>
+                        Attendance marking will be connected to your
+                        scheduled classes in the next development phase.
+                    </p>
+                </div>
+            </div>
+
+        </section>
+
+        <footer class="footer">
+            Attendance Management System &copy; 2026.
+            All rights reserved.
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>

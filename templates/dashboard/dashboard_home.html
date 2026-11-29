@@ -1,0 +1,220 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Administrator dashboard for the Attendance Management System.">
+    <title>Administrator Dashboard | AttendFlow</title>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=20261126-3">
+</head>
+<body>
+<div class="app-container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon" aria-hidden="true">A</div>
+            <div>
+                <h2>AttendFlow</h2>
+                <span>Management System</span>
+            </div>
+        </div>
+
+        <div class="sidebar-label">MAIN MENU</div>
+
+        <nav class="sidebar-nav" aria-label="Main navigation">
+            <a href="{% url 'dashboard:home' %}" class="nav-link active" aria-current="page">
+                <span class="nav-icon" aria-hidden="true">⌂</span>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="{% url 'dashboard:admin_module_page' 'academic' %}" class="nav-link">
+                <span class="nav-icon" aria-hidden="true">▦</span>
+                <span>Academic Management</span>
+            </a>
+
+            <a href="{% url 'dashboard:admin_module_page' 'users' %}" class="nav-link">
+                <span class="nav-icon" aria-hidden="true">♙</span>
+                <span>User Management</span>
+            </a>
+
+            <a href="{% url 'dashboard:admin_module_page' 'attendance' %}" class="nav-link">
+                <span class="nav-icon" aria-hidden="true">✓</span>
+                <span>Attendance Management</span>
+            </a>
+
+            <a href="{% url 'dashboard:admin_module_page' 'timetable' %}" class="nav-link">
+                <span class="nav-icon" aria-hidden="true">▤</span>
+                <span>Timetable Management</span>
+            </a>
+
+            <a href="{% url 'dashboard:attendance_reports' %}" class="nav-link">
+                <span class="nav-icon" aria-hidden="true">▥</span>
+                <span>Reports &amp; Analytics</span>
+            </a>
+
+            <a href="{% url 'system_settings:settings' %}" class="nav-link">
+                <span class="nav-icon" aria-hidden="true">⚙</span>
+                <span>System Settings</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="system-status">
+                <span class="status-dot" aria-hidden="true"></span>
+                Administration Portal
+            </div>
+            <p>Attendance Management System</p>
+            <p>Version 1.0</p>
+        </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main-content">
+
+        <!-- Top bar -->
+        <header class="topbar">
+            <div>
+                <div class="breadcrumb">Home / Dashboard</div>
+                <h2>Dashboard Overview</h2>
+            </div>
+
+            <div class="topbar-right">
+                <div class="preview-badge">ADMINISTRATOR</div>
+
+                <div class="profile-avatar"
+                     title="{{ request.user.get_full_name|default:request.user.username }}"
+                     aria-label="Administrator profile">
+                    {{ request.user.first_name|default:request.user.username|slice:":1"|upper }}
+                </div>
+
+                <form method="post" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-button">Logout</button>
+                </form>
+            </div>
+        </header>
+
+        <!-- Dashboard overview -->
+        <section class="content-area" id="overview">
+
+            <div class="welcome-section">
+                <div>
+                    <span class="welcome-label">ATTENDANCE MANAGEMENT SYSTEM</span>
+                    <h1>Welcome, {{ request.user.get_short_name|default:request.user.username }}</h1>
+                    <p>
+                        Manage academic activities, user accounts, lecture attendance,
+                        timetables and institutional reports from one central workspace.
+                    </p>
+                </div>
+                <div class="welcome-icon" aria-hidden="true">▥</div>
+            </div>
+
+            <!-- Live database statistics -->
+            <div class="section-heading">
+                <div>
+                    <h2>System Overview</h2>
+                    <p>Your academic management at a glance.</p>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon blue" aria-hidden="true">▦</div>
+                    <div class="stat-info">
+                        <span>Academic Sessions</span>
+                        <h3>{{ academic_session_count|default:0 }}</h3>
+                        <p>Sessions configured in the system</p>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon purple" aria-hidden="true">▤</div>
+                    <div class="stat-info">
+                        <span>Total Semesters</span>
+                        <h3>{{ semester_count|default:0 }}</h3>
+                        <p>Semesters across academic sessions</p>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon orange" aria-hidden="true">♙</div>
+                    <div class="stat-info">
+                        <span>Registered Students</span>
+                        <h3>{{ student_count|default:0 }}</h3>
+                        <p>Student profiles registered</p>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon green" aria-hidden="true">✓</div>
+                    <div class="stat-info">
+                        <span>Total Teachers</span>
+                        <h3>{{ teacher_count|default:0 }}</h3>
+                        <p>Teacher profiles registered</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main system modules: each card opens its own page -->
+            <div class="section-heading modules-heading">
+                <div>
+                    <h2>System Modules</h2>
+                    <p>Select a module to open its dedicated management page.</p>
+                </div>
+            </div>
+
+            <div class="modules-grid">
+                <a href="{% url 'dashboard:admin_module_page' 'academic' %}" class="module-card">
+                    <div class="module-icon blue" aria-hidden="true">▦</div>
+                    <h3>Academic Management</h3>
+                    <p>Manage academic sessions, semesters, departments, subjects and semester offerings.</p>
+                    <span class="module-link">Open Academic Management →</span>
+                </a>
+
+                <a href="{% url 'dashboard:admin_module_page' 'users' %}" class="module-card">
+                    <div class="module-icon purple" aria-hidden="true">♙</div>
+                    <h3>User Management</h3>
+                    <p>Manage administrator, teacher and student accounts, profiles and subject enrollments.</p>
+                    <span class="module-link">Open User Management →</span>
+                </a>
+
+                <a href="{% url 'dashboard:admin_module_page' 'attendance' %}" class="module-card">
+                    <div class="module-icon green" aria-hidden="true">✓</div>
+                    <h3>Attendance Management</h3>
+                    <p>Review lecture-wise attendance, submitted sessions and teacher correction requests.</p>
+                    <span class="module-link">Open Attendance Management →</span>
+                </a>
+
+                <a href="{% url 'dashboard:admin_module_page' 'timetable' %}" class="module-card">
+                    <div class="module-icon orange" aria-hidden="true">▤</div>
+                    <h3>Timetable Management</h3>
+                    <p>Manage scheduled classes, assigned teachers, subject offerings and lecture timetables.</p>
+                    <span class="module-link">Open Timetable Management →</span>
+                </a>
+
+                <a href="{% url 'dashboard:attendance_reports' %}" class="module-card">
+                    <div class="module-icon red" aria-hidden="true">▥</div>
+                    <h3>Reports &amp; Analytics</h3>
+                    <p>Review attendance performance and generate university-branded PDF and Excel reports.</p>
+                    <span class="module-link">Open Reports &amp; Analytics →</span>
+                </a>
+
+                <a href="{% url 'system_settings:settings' %}" class="module-card">
+                    <div class="module-icon teal" aria-hidden="true">⚙</div>
+                    <h3>System Settings</h3>
+                    <p>Configure attendance thresholds, late attendance credit, permissions and offline sync policies.</p>
+                    <span class="module-link">Open System Settings →</span>
+                </a>
+            </div>
+
+        </section>
+
+        <footer class="footer">
+            Attendance Management System &copy; 2026. All rights reserved.
+        </footer>
+    </main>
+</div>
+</body>
+</html>

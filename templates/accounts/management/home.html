@@ -1,0 +1,30 @@
+{% extends 'accounts/management/base.html' %}
+{% block user_management_content %}
+<a class="module-back-link" href="{% url 'dashboard:admin_module_page' 'users' %}">← Back to User Management Overview</a>
+<div class="module-page-intro">
+    <div>
+        <span class="module-page-kicker">ADMINISTRATION PORTAL</span>
+        <h1>User Management</h1>
+        <p>Manage user accounts, student and teacher profiles, enrollments, and subject assignments from one place.</p>
+    </div>
+    <div class="module-page-symbol" aria-hidden="true">♙</div>
+</div>
+<div class="um-stats-grid">
+    <div class="um-stat-card"><span>Total Accounts</span><strong>{{ user_count }}</strong><small>All registered login accounts</small></div>
+    <div class="um-stat-card"><span>Students</span><strong>{{ student_count }}</strong><small>{{ active_students }} active accounts</small></div>
+    <div class="um-stat-card"><span>Teachers</span><strong>{{ teacher_count }}</strong><small>{{ active_teachers }} active accounts</small></div>
+    <div class="um-stat-card"><span>Active Enrollments</span><strong>{{ enrollment_count }}</strong><small>{{ assignment_count }} active teacher assignments</small></div>
+</div>
+<div class="section-heading"><div><h2>Management Areas</h2><p>Select the records you want to manage.</p></div></div>
+<div class="um-home-grid">
+    {% for section in sections %}
+        <a class="module-action-card" href="{% url section.url %}">
+            <div class="module-action-icon">{{ section.icon }}</div>
+            <h3>{{ section.title }}</h3>
+            <p>{{ section.description }}</p>
+            <span class="module-action-link">Open {{ section.title }} →</span>
+        </a>
+    {% endfor %}
+</div>
+<div class="um-note"><strong>Record protection</strong><p>Deactivation preserves academic and attendance history. Student semester changes continue through the established promotion workflow, and semester history is read-only.</p></div>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ module.title }} | AttendFlow</title>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=20261126-2">
+</head>
+<body>
+<div class="app-container">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">A</div>
+            <div>
+                <h2>AttendFlow</h2>
+                <span>Management System</span>
+            </div>
+        </div>
+
+        <div class="sidebar-label">MAIN MENU</div>
+        <nav class="sidebar-nav" aria-label="Main navigation">
+            <a href="{% url 'dashboard:home' %}" class="nav-link">
+                <span class="nav-icon">⌂</span> Dashboard
+            </a>
+            <a href="{% url 'dashboard:admin_module_page' 'academic' %}" class="nav-link {% if active_module == 'academic' %}active{% endif %}">
+                <span class="nav-icon">▦</span> Academic Management
+            </a>
+            <a href="{% url 'dashboard:admin_module_page' 'users' %}" class="nav-link {% if active_module == 'users' %}active{% endif %}">
+                <span class="nav-icon">♙</span> User Management
+            </a>
+            <a href="{% url 'dashboard:admin_module_page' 'attendance' %}" class="nav-link {% if active_module == 'attendance' %}active{% endif %}">
+                <span class="nav-icon">✓</span> Attendance Management
+            </a>
+            <a href="{% url 'dashboard:admin_module_page' 'timetable' %}" class="nav-link {% if active_module == 'timetable' %}active{% endif %}">
+                <span class="nav-icon">▤</span> Timetable Management
+            </a>
+            <a href="{% url 'dashboard:attendance_reports' %}" class="nav-link">
+                <span class="nav-icon">▥</span> Reports &amp; Analytics
+            </a>
+            <a href="{% url 'system_settings:settings' %}" class="nav-link">
+                <span class="nav-icon">⚙</span> System Settings
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="system-status"><span class="status-dot"></span> Administration Portal</div>
+            <p>Attendance Management System</p>
+            <p>Version 1.0</p>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <div class="breadcrumb">Home / {{ module.title }}</div>
+                <h2>{{ module.title }}</h2>
+            </div>
+            <div class="topbar-right">
+                <div class="preview-badge">ADMINISTRATOR</div>
+                <div class="profile-avatar">{{ request.user.first_name|default:request.user.username|slice:":1"|upper }}</div>
+                <form method="post" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-button">Logout</button>
+                </form>
+            </div>
+        </header>
+
+        <section class="content-area">
+            <a class="module-back-link" href="{% url 'dashboard:home' %}">← Back to Dashboard</a>
+
+            <div class="module-page-intro">
+                <div>
+                    <span class="module-page-kicker">ATTENDANCE MANAGEMENT SYSTEM</span>
+                    <h1>{{ module.title }}</h1>
+                    <p>{{ module.description }}</p>
+                </div>
+                <div class="module-page-symbol" aria-hidden="true">{{ module.symbol }}</div>
+            </div>
+
+            <div class="section-heading">
+                <div>
+                    <h2>Management Options</h2>
+                    <p>Select the area you want to manage.</p>
+                </div>
+            </div>
+
+            <div class="module-landing-grid">
+                {% for item in module_items %}
+                    <a href="{{ item.url }}" class="module-action-card">
+                        <div class="module-action-icon">{{ item.icon }}</div>
+                        <h3>{{ item.title }}</h3>
+                        <p>{{ item.description }}</p>
+                        <span class="module-action-link">Open {{ item.title }} →</span>
+                    </a>
+                {% endfor %}
+            </div>
+        </section>
+
+        <footer class="footer">
+            Attendance Management System &copy; 2026. All rights reserved.
+        </footer>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#344c3e">
+    <title>Offline Attendance | AttendFlow</title>
+    <style>
+        :root {
+            --primary: #587967;
+            --primary-dark: #405e4d;
+            --sidebar: #344c3e;
+            --background: #f7f6f1;
+            --surface: #ffffff;
+            --text: #26352c;
+            --muted: #78847b;
+            --border: #e7e9e3;
+            --success: #e8f3eb;
+            --warning: #fff4dc;
+            --danger: #fae9e7;
+            --shadow: 0 8px 28px rgba(43, 60, 48, .07);
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--background); color: var(--text); font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+        .app { min-height: 100vh; display: grid; grid-template-columns: 250px minmax(0, 1fr); }
+        .sidebar { background: var(--sidebar); color: #fff; padding: 28px 22px; display: flex; flex-direction: column; min-height: 100vh; }
+        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 48px; }
+        .brand-icon { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: #6f917c; color: white; font-size: 22px; font-weight: 800; }
+        .brand h1 { margin: 0; font-size: 19px; letter-spacing: .2px; }
+        .brand span { display: block; margin-top: 4px; color: #c5d2c9; font-size: 12px; }
+        .side-label { color: #b6c6ba; font-size: 10px; letter-spacing: 1.5px; font-weight: 700; margin-bottom: 13px; }
+        .side-link { display: block; color: #fff; text-decoration: none; background: rgba(255,255,255,.09); padding: 13px 14px; border-radius: 10px; font-size: 13px; }
+        .side-bottom { margin-top: auto; color: #c5d2c9; font-size: 12px; line-height: 1.7; }
+        .side-bottom strong { color: white; }
+        .main { min-width: 0; padding: 28px clamp(18px, 4vw, 52px) 36px; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; }
+        .crumb { color: var(--muted); font-size: 12px; margin-bottom: 7px; }
+        .topbar h2 { margin: 0; font-size: 23px; }
+        .connection { display: inline-flex; align-items: center; gap: 9px; padding: 9px 13px; border: 1px solid var(--border); background: var(--surface); border-radius: 30px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+        .dot { width: 8px; height: 8px; background: #d69c3d; border-radius: 50%; }
+        .connection.online .dot { background: #3b9860; }
+        .hero { background: #e9efe9; border: 1px solid #dfe8df; border-radius: 16px; padding: 25px 28px; display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 22px; }
+        .eyebrow { color: var(--primary-dark); font-size: 10px; letter-spacing: 1.4px; font-weight: 800; }
+        .hero h1 { margin: 8px 0 5px; font-size: clamp(22px, 3vw, 29px); }
+        .hero p { margin: 0; color: #64756a; font-size: 13px; }
+        .hero-mark { width: 53px; height: 53px; border-radius: 16px; background: var(--primary); color: white; display: grid; place-items: center; font-size: 25px; font-weight: 800; flex: 0 0 auto; }
+        .info-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 25px; }
+        .info-card, .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+        .info-card { padding: 17px 18px; min-width: 0; }
+        .info-card strong { display: block; font-size: 15px; overflow-wrap: anywhere; }
+        .info-card span { display: block; color: var(--muted); font-size: 11px; margin-top: 6px; }
+        .panel { overflow: hidden; }
+        .panel-head { padding: 20px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .panel-head h2 { margin: 0; font-size: 17px; }
+        .panel-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+        .count { min-width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: #edf2ed; color: var(--primary-dark); font-weight: 800; font-size: 12px; }
+        .message { padding: 13px 15px; margin: 17px 22px 0; border-radius: 10px; background: var(--warning); color: #785820; font-size: 12px; line-height: 1.5; }
+        .message.success { background: var(--success); color: #315d40; }
+        .message.error { background: var(--danger); color: #8b3831; }
+        .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 22px; }
+        .toolbar-note { color: var(--muted); font-size: 12px; line-height: 1.5; }
+        .actions { display: flex; flex-wrap: wrap; gap: 9px; }
+        button { border: 0; cursor: pointer; border-radius: 9px; padding: 11px 15px; font-weight: 700; font-size: 12px; transition: .15s ease; }
+        button:disabled { cursor: not-allowed; opacity: .52; }
+        .btn-secondary { color: var(--primary-dark); background: #edf2ed; border: 1px solid #dce6dc; }
+        .btn-primary { color: #fff; background: var(--primary); }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+        .table-wrap { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 710px; }
+        th { text-align: left; padding: 13px 16px; background: #f8f9f6; color: #77837a; font-size: 10px; letter-spacing: .7px; text-transform: uppercase; }
+        td { padding: 13px 16px; border-top: 1px solid #eef0eb; font-size: 12px; }
+        .student-name { font-weight: 700; }
+        .roll { color: var(--primary-dark); font-weight: 700; }
+        select { width: 145px; max-width: 100%; padding: 9px 10px; border: 1px solid #dfe4dc; border-radius: 8px; background: white; color: var(--text); font: inherit; }
+        .locked { color: #8b3831; font-weight: 700; }
+        .empty { padding: 42px 20px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.7; }
+        .footnote { margin: 17px 3px 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+        @media (max-width: 900px) { .app { grid-template-columns: 205px minmax(0, 1fr); } .info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 650px) { .app { display: block; } .sidebar { min-height: auto; padding: 15px 18px; } .brand { margin-bottom: 15px; } .side-label, .side-link, .side-bottom { display: none; } .main { padding: 20px 14px 28px; } .topbar { align-items: flex-start; } .topbar h2 { font-size: 20px; } .hero { padding: 20px; } .info-grid { gap: 9px; } .info-card { padding: 14px; } .toolbar { align-items: flex-start; flex-direction: column; padding: 15px; } .panel-head { padding: 17px 15px; } .message { margin-left: 15px; margin-right: 15px; } }
+    </style>
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="brand"><div class="brand-icon">A</div><div><h1>AttendFlow</h1><span>Teacher Portal</span></div></div>
+        <div class="side-label">TEACHER MENU</div>
+        <a class="side-link" href="/">Dashboard</a>
+        <div class="side-bottom"><strong>Teacher Portal</strong><br>Attendance Management System<br>Version 1.0</div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div><div class="crumb">Home / Attendance / Offline Mode</div><h2>Lecture Attendance</h2></div>
+            <div class="connection" id="connection-pill"><span class="dot"></span><span id="connection-text">Checking connection</span></div>
+        </header>
+
+        <section class="hero">
+            <div><span class="eyebrow">ATTENDANCE MANAGEMENT</span><h1 id="subject-name">Saved Lecture</h1><p id="subject-details">Your locally saved attendance draft</p></div>
+            <div class="hero-mark">A</div>
+        </section>
+
+        <section class="info-grid">
+            <div class="info-card"><strong id="session-id">—</strong><span>Attendance Session</span></div>
+            <div class="info-card"><strong id="attendance-date">—</strong><span>Lecture Date</span></div>
+            <div class="info-card"><strong id="teacher-name">—</strong><span>Teacher</span></div>
+            <div class="info-card"><strong id="mode-label">Offline ready</strong><span>Attendance mode</span></div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head"><div><h2>Class Roster</h2><p>Changes are saved automatically on this device.</p></div><span class="count" id="roster-count">0</span></div>
+            <div id="save-message" class="message" role="status" aria-live="polite">Loading your saved attendance...</div>
+            <div class="toolbar">
+                <div class="toolbar-note" id="toolbar-note">Your draft remains on this device until the server confirms synchronization.</div>
+                <div class="actions">
+                    <button type="button" class="btn-secondary" id="retry-button">Sync Now</button>
+                    <button type="button" class="btn-primary" id="final-button">Submit &amp; Lock Attendance</button>
+                </div>
+            </div>
+            <div class="table-wrap" id="attendance-content"><div class="empty">Loading attendance roster...</div></div>
+        </section>
+        <p class="footnote">Do not clear this browser's site data while an attendance draft is waiting to synchronize. Final submissions remain locked on this device until the server confirms them. If your security token expires, reconnect and open this lecture page online to refresh it.</p>
+    </main>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    const DB_NAME = 'AttendanceManagementOffline';
+    const STORE_NAME = 'drafts';
+    const connectionPill = document.getElementById('connection-pill');
+    const connectionText = document.getElementById('connection-text');
+    const content = document.getElementById('attendance-content');
+    const message = document.getElementById('save-message');
+    const retryButton = document.getElementById('retry-button');
+    const finalButton = document.getElementById('final-button');
+    const routeMatch = window.location.pathname.match(/\/attendance\/lecture\/(\d+)\//);
+    const routeTimetableId = routeMatch ? Number(routeMatch[1]) : null;
+    const queryDate = new URLSearchParams(window.location.search).get('date');
+
+    let db = null;
+    let draft = null;
+    let writeQueue = Promise.resolve();
+    let syncRunning = false;
+    let syncTimer = null;
+
+    function showMessage(text, type) {
+        message.textContent = text;
+        message.className = 'message' + (type ? ' ' + type : '');
+    }
+
+    function updateConnection() {
+        const online = navigator.onLine;
+        connectionPill.classList.toggle('online', online);
+        connectionText.textContent = online ? 'Internet available' : 'Offline mode';
+        if (draft) document.getElementById('mode-label').textContent = draft.finalConfirmed ? 'Submitted & locked' : (draft.pendingFinal ? 'Final submission pending' : (online ? 'Online sync ready' : 'Offline draft'));
+    }
+
+    function openDatabase() {
+        return new Promise((resolve, reject) => {
+            if (!window.indexedDB) return reject(new Error('This browser does not support local attendance storage.'));
+            const request = indexedDB.open(DB_NAME, 1);
+            request.onupgradeneeded = event => {
+                const database = event.target.result;
+                if (!database.objectStoreNames.contains(STORE_NAME)) database.createObjectStore(STORE_NAME, { keyPath: 'sessionId' });
+            };
+            request.onsuccess = () => { db = request.result; resolve(db); };
+            request.onerror = () => reject(request.error || new Error('Could not open local attendance storage.'));
+        });
+    }
+
+    function getAllDrafts() {
+        return new Promise((resolve, reject) => {
+            const request = db.transaction([STORE_NAME], 'readonly').objectStore(STORE_NAME).getAll();
+            request.onsuccess = () => resolve(request.result || []);
+            request.onerror = () => reject(request.error || new Error('Could not read saved attendance drafts.'));
+        });
+    }
+
+    function putDraft(item) {
+        return new Promise((resolve, reject) => {
+            const transaction = db.transaction([STORE_NAME], 'readwrite');
+            transaction.objectStore(STORE_NAME).put(item);
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error || new Error('Could not save attendance locally.'));
+            transaction.onabort = () => reject(transaction.error || new Error('Local attendance save was interrupted.'));
+        });
+    }
+
+    function queuePut(item) {
+        writeQueue = writeQueue.then(() => putDraft(item));
+        return writeQueue;
+    }
+
+    function selectDraft(drafts) {
+        let candidates = drafts;
+        if (routeTimetableId !== null) candidates = candidates.filter(item => Number(item.timetableId) === routeTimetableId);
+        if (queryDate) candidates = candidates.filter(item => item.attendanceDate === queryDate);
+        candidates.sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+        return candidates[0] || null;
+    }
+
+    function renderHeader() {
+        document.getElementById('session-id').textContent = draft.sessionId ?? '—';
+        document.getElementById('attendance-date').textContent = draft.attendanceDate || '—';
+        document.getElementById('teacher-name').textContent = draft.pageInfo?.teacherName || 'Teacher';
+        document.getElementById('subject-name').textContent = draft.pageInfo?.subjectName || 'Saved Lecture';
+        document.getElementById('subject-details').textContent = draft.pageInfo?.subjectDetails || 'Your locally saved attendance draft';
+        document.getElementById('roster-count').textContent = Array.isArray(draft.roster) ? draft.roster.length : 0;
+        updateConnection();
+    }
+
+    function renderRoster() {
+        const roster = Array.isArray(draft.roster) ? draft.roster : [];
+        if (!roster.length) {
+            content.innerHTML = '<div class="empty">No student roster was saved for this lecture. Reconnect to the internet and open the lecture page normally to load the roster.</div>';
+            return;
+        }
+        const locked = Boolean(draft.pendingFinal || draft.finalConfirmed);
+        const rows = roster.map((student, index) => {
+            const status = (draft.statuses || {})[String(student.id)] || student.status || '';
+            const options = [
+                ['', 'Not Marked'],
+                ['PRESENT', 'Present'],
+                ['ABSENT', 'Absent'],
+                ['LATE', 'Late'],
+                ['EXCUSED', 'Excused']
+            ];
+            const selectOptions = options.map(([value, label]) => `<option value="${value}" ${status === value ? 'selected' : ''}>${label}</option>`).join('');
+            return `<tr data-student-id="${escapeHtml(student.id)}"><td>${index + 1}</td><td><div class="student-name">${escapeHtml(student.name || 'Student')}</div></td><td><span class="roll">${escapeHtml(student.rollNumber || '')}</span></td><td>${escapeHtml(student.registrationNumber || '')}</td><td>${locked ? `<span class="${draft.finalConfirmed ? 'locked' : ''}">${escapeHtml(statusLabel(status))}</span>` : `<select class="status-select" aria-label="Attendance status for ${escapeHtml(student.name || 'student')}" data-student-id="${escapeHtml(student.id)}">${selectOptions}</select>`}</td></tr>`;
+        }).join('');
+        content.innerHTML = `<table><thead><tr><th>#</th><th>Student Name</th><th>Roll Number</th><th>Registration Number</th><th>Attendance Status</th></tr></thead><tbody>${rows}</tbody></table>`;
+        content.querySelectorAll('.status-select').forEach(select => {
+            select.addEventListener('change', () => updateStudentStatus(select.dataset.studentId, select.value));
+        });
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+    }
+
+    function statusLabel(status) {
+        return ({ PRESENT: 'Present', ABSENT: 'Absent', LATE: 'Late', EXCUSED: 'Excused', '': 'Not Marked' })[status] || 'Not Marked';
+    }
+
+    async function updateStudentStatus(studentId, value) {
+        if (!draft || draft.pendingFinal || draft.finalConfirmed) return;
+        if (!draft.statuses) draft.statuses = {};
+        if (value) draft.statuses[String(studentId)] = value;
+        else delete draft.statuses[String(studentId)];
+        const student = (draft.roster || []).find(item => String(item.id) === String(studentId));
+        if (student) student.status = value;
+        draft.updatedAt = Math.max(Date.now(), Number(draft.updatedAt || 0) + 1);
+        try {
+            await queuePut(draft);
+            showMessage(navigator.onLine ? 'Change saved on this device. Synchronization will run automatically.' : 'Change saved on this device while offline.', 'success');
+            if (navigator.onLine) scheduleSync(1300);
+        } catch (error) {
+            showMessage('Could not save this change locally. Keep this page open and do not clear browser data.', 'error');
+        }
+    }
+
+    function createSubmissionId() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+        if (!window.crypto || typeof window.crypto.getRandomValues !== 'function') throw new Error('This browser cannot securely create a submission ID. Update your browser and use HTTPS or localhost.');
+        const bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0'));
+        return `${hex.slice(0, 4).join('')}-${hex.slice(4, 6).join('')}-${hex.slice(6, 8).join('')}-${hex.slice(8, 10).join('')}-${hex.slice(10, 16).join('')}`;
+    }
+
+    function setLockedUi() {
+        renderRoster();
+        finalButton.disabled = true;
+        retryButton.textContent = draft.finalConfirmed ? 'Already Submitted' : 'Retry Final Submission';
+        document.getElementById('mode-label').textContent = draft.finalConfirmed ? 'Submitted & locked' : 'Final submission pending';
+    }
+
+    async function sendDraft(item) {
+        if (!item.sync || !item.sync.url || !item.sync.token || !item.sync.csrfToken) throw new Error('Saved security details are missing. Open this lecture page online to refresh them. Your local attendance is retained.');
+        const payload = { token: item.sync.token, statuses: item.statuses || {}, submit: Boolean(item.pendingFinal) };
+        if (item.pendingFinal) {
+            if (!item.submissionId) throw new Error('The pending final submission ID is missing. The draft has been kept unchanged.');
+            payload.submission_id = item.submissionId;
+        }
+        const response = await fetch(item.sync.url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': item.sync.csrfToken },
+            body: JSON.stringify(payload)
+        });
+        const contentType = response.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) throw new Error('The server did not return JSON. Your login or security token may have expired. Reconnect and open the lecture page online; local attendance is retained.');
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || `Synchronization failed (HTTP ${response.status}).`);
+        return result;
+    }
+
+    async function synchronize() {
+        if (!db || !draft || !navigator.onLine || syncRunning || draft.finalConfirmed) return;
+        const finalPending = Boolean(draft.pendingFinal);
+        if (!finalPending && Number(draft.lastSyncedAt || 0) >= Number(draft.updatedAt || 0)) {
+            showMessage('This draft is already synchronized. Your local copy is retained.', 'success');
+            return;
+        }
+        if (!Object.keys(draft.statuses || {}).length) {
+            showMessage('Mark at least one student before synchronizing an attendance draft.', 'error');
+            return;
+        }
+        syncRunning = true;
+        retryButton.disabled = true;
+        try {
+            const sendingSnapshot = JSON.parse(JSON.stringify(draft));
+            showMessage(finalPending ? 'Retrying the same final submission securely...' : 'Synchronizing attendance draft...');
+            await sendDraft(sendingSnapshot);
+
+            const latestDrafts = await getAllDrafts();
+            const latest = latestDrafts.find(item => Number(item.sessionId) === Number(draft.sessionId));
+            if (!latest) throw new Error('The local attendance draft could not be found after synchronization.');
+            if (latest.updatedAt !== sendingSnapshot.updatedAt || latest.submissionId !== sendingSnapshot.submissionId) {
+                draft = latest;
+                renderHeader();
+                renderRoster();
+                showMessage('The local draft changed during synchronization. The latest version has been kept and will be sent next.', 'error');
+                return;
+            }
+
+            if (finalPending) {
+                latest.pendingFinal = false;
+                latest.finalConfirmed = true;
+                latest.lastSyncedAt = latest.updatedAt;
+                latest.submittedAtLocal = Date.now();
+                await putDraft(latest);
+                draft = latest;
+                setLockedUi();
+                showMessage('Attendance submitted and locked successfully. The confirmation is saved on this device.', 'success');
+            } else {
+                latest.lastSyncedAt = latest.updatedAt;
+                latest.lastSyncAt = Date.now();
+                await putDraft(latest);
+                draft = latest;
+                renderHeader();
+                showMessage('Attendance draft synchronized successfully. Your local copy remains available for further edits.', 'success');
+            }
+        } catch (error) {
+            showMessage(error.message || 'Synchronization failed. Your local attendance has been retained.', 'error');
+        } finally {
+            syncRunning = false;
+            retryButton.disabled = Boolean(draft && draft.finalConfirmed);
+            if (draft && draft.pendingFinal) retryButton.textContent = 'Retry Final Submission';
+            updateConnection();
+        }
+    }
+
+    function scheduleSync(delay) {
+        window.clearTimeout(syncTimer);
+        syncTimer = window.setTimeout(synchronize, delay);
+    }
+
+    async function startFinalSubmission() {
+        if (!draft || draft.pendingFinal || draft.finalConfirmed) return;
+        const roster = Array.isArray(draft.roster) ? draft.roster : [];
+        if (!roster.length) {
+            showMessage('There is no saved student roster for this lecture.', 'error');
+            return;
+        }
+        const missing = roster.filter(student => !(draft.statuses || {})[String(student.id)]);
+        if (missing.length) {
+            showMessage(`Please mark all students before submitting. ${missing.length} student(s) remain unmarked.`, 'error');
+            return;
+        }
+        if (!window.confirm('Submit and lock this attendance? You cannot edit it directly after final submission.')) return;
+        try {
+            const submissionId = createSubmissionId();
+            const finalDraft = {
+                ...draft,
+                pendingFinal: true,
+                finalConfirmed: false,
+                submissionId,
+                updatedAt: Math.max(Date.now(), Number(draft.updatedAt || 0) + 1)
+            };
+            await writeQueue;
+            await putDraft(finalDraft);
+            draft = finalDraft;
+            setLockedUi();
+            showMessage(navigator.onLine ? 'Final submission is safely stored. Sending it to the server...' : 'Final submission is safely stored and locked. It will retry when internet returns.', 'success');
+            if (navigator.onLine) await synchronize();
+        } catch (error) {
+            showMessage(error.message || 'Could not safely save the final submission. No submission was sent; your editable draft remains available.', 'error');
+        }
+    }
+
+    retryButton.addEventListener('click', synchronize);
+    finalButton.addEventListener('click', startFinalSubmission);
+    window.addEventListener('online', () => { updateConnection(); showMessage('Internet restored. Checking saved attendance...'); synchronize(); });
+    window.addEventListener('offline', () => { updateConnection(); showMessage('You are offline. Attendance is being saved on this device.', 'success'); });
+
+    async function initialize() {
+        try {
+            await openDatabase();
+            const allDrafts = await getAllDrafts();
+            draft = selectDraft(allDrafts);
+            if (!draft) {
+                document.getElementById('mode-label').textContent = 'No saved draft';
+                content.innerHTML = '<div class="empty">No saved attendance was found for this lecture. Reconnect to the internet and open the lecture page normally to create or load a session.</div>';
+                showMessage('No matching local attendance draft was found.', 'error');
+                retryButton.disabled = true;
+                finalButton.disabled = true;
+                updateConnection();
+                return;
+            }
+            if (!draft.statuses) draft.statuses = {};
+            renderHeader();
+            renderRoster();
+
+            if (draft.finalConfirmed) {
+                setLockedUi();
+                showMessage('This attendance was already submitted and confirmed by the server. It is locked.', 'success');
+            } else if (draft.pendingFinal) {
+                setLockedUi();
+                showMessage('A final submission is pending. Editing is locked; retries will use the same submission ID and attendance data.');
+            } else if (navigator.onLine && Number(draft.lastSyncedAt || 0) < Number(draft.updatedAt || 0)) {
+                showMessage('An unsynchronized local draft was found. It will be sent automatically.');
+                synchronize();
+            } else {
+                showMessage('Saved attendance loaded. Changes are stored locally and can be synchronized when online.', 'success');
+            }
+            updateConnection();
+        } catch (error) {
+            content.innerHTML = '<div class="empty">Could not open local attendance storage. Check browser storage permissions and reload this page.</div>';
+            showMessage(error.message || 'Local attendance storage is unavailable.', 'error');
+            retryButton.disabled = true;
+            finalButton.disabled = true;
+        }
+    }
+
+    window.setInterval(() => { if (navigator.onLine) synchronize(); }, 30000);
+    initialize();
+})();
+</script>
+</body>
+</html>

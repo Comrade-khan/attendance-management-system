@@ -1,0 +1,729 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lecture Attendance | AttendFlow</title>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+</head>
+<body>
+<div class="app-container">
+    <aside class="sidebar">
+        <div class="brand"><div class="brand-icon">A</div><div><h2>AttendFlow</h2><span>Teacher Portal</span></div></div>
+        <div class="sidebar-label">TEACHER MENU</div>
+        <nav class="sidebar-nav">
+            <a href="{% url 'dashboard:home' %}" class="nav-link">Dashboard</a>
+            <a href="{% url 'dashboard:home' %}#timetable" class="nav-link">My Timetable</a>
+        </nav>
+        <div class="sidebar-bottom"><div class="system-status"><span class="status-dot"></span>Teacher Portal</div><p>Attendance Management System</p><p>Version 1.0</p></div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div><div class="breadcrumb">Home / Attendance</div><h2>Lecture Attendance</h2></div>
+            <div class="topbar-right">
+                <div class="profile-avatar">{{ request.user.first_name|first|upper|default:"T" }}</div>
+                <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="logout-button">Logout</button></form>
+            </div>
+        </header>
+
+        <section class="content-area">
+            <div class="welcome-section">
+                <div><span class="welcome-label">ATTENDANCE MANAGEMENT</span><h1>{{ timetable.semester_subject.subject.name }}</h1><p>{{ timetable.semester_subject.subject.code }} | {{ timetable.semester_subject.semester.name }}</p></div>
+                <div class="welcome-icon">A</div>
+            </div>
+
+            {% if messages %}{% for message in messages %}<div class="attendance-message success-message">{{ message }}</div>{% endfor %}{% endif %}
+            {% if error_message %}<div class="attendance-message error-message">{{ error_message }}</div>{% endif %}
+
+            <div class="section-heading"><div><h2>Lecture Information</h2><p>Details of your selected scheduled class.</p></div></div>
+            <div class="modules-grid">
+                <div class="module-card"><h3>{{ timetable.get_day_display }}</h3><p>Scheduled day</p></div>
+                <div class="module-card"><h3>{{ timetable.start_time|time:"h:i A" }}</h3><p>Start time</p></div>
+                <div class="module-card"><h3>{{ timetable.end_time|time:"h:i A" }}</h3><p>End time</p></div>
+                <div class="module-card"><h3>{{ timetable.classroom|default:"Not specified" }}</h3><p>Classroom</p></div>
+            </div>
+
+            <div class="section-heading"><div><h2>Attendance Session</h2><p>Select the date of the scheduled lecture.</p></div></div>
+            <div class="date-selector-card">
+                <form method="post">{% csrf_token %}
+                    <div class="date-selector-content">
+                        <div class="date-input-group"><label for="attendance-date">Lecture Date</label><input type="date" id="attendance-date" name="attendance_date" value="{{ attendance_date }}" required><small>Select a date that matches {{ timetable.get_day_display }}.</small></div>
+                        <button type="submit" name="action" value="open_session" class="attendance-primary-button">Open / Create Session</button>
+                    </div>
+                </form>
+            </div>
+
+            {% if attendance_session %}
+                {% if attendance_session.is_submitted %}
+                    <div class="session-status locked-session"><span class="session-status-dot"></span><div><strong>Attendance Submitted</strong><p>This attendance session is finalized and locked.</p></div></div>
+                    <div style="margin: 15px 0 25px;"><a href="{% url 'attendance:request_correction' attendance_session.id %}" class="attendance-secondary-button">Request Attendance Correction</a></div>
+                {% else %}
+                    <div class="session-status draft-session"><span class="session-status-dot"></span><div><strong>Draft Attendance</strong><p>You can update and save this attendance until you submit it.</p></div></div>
+                {% endif %}
+            {% else %}
+                <div class="session-status waiting-session"><span class="session-status-dot"></span><div><strong>No Session Opened</strong><p>Open or create a session for the selected lecture date to begin marking attendance.</p></div></div>
+            {% endif %}
+
+            <div class="section-heading"><div><h2>Eligible Students</h2><p>{{ students|length }} active students enrolled in this subject.</p></div></div>
+            <div class="student-roster">
+                <div class="roster-header"><div><h3>Class Roster</h3><p>{{ students|length }} students enrolled</p></div><span class="roster-count">{{ students|length }}</span></div>
+
+                {% if students %}
+                    {% if attendance_session and not attendance_session.is_submitted %}
+                        <form method="post" id="attendance-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="attendance_date" value="{{ attendance_date }}">
+                            <input type="hidden" name="session_id" value="{{ attendance_session.id }}">
+                            <input type="hidden" id="offline-sync-token" value="{{ offline_sync_token }}">
+                            <div id="offline-sync-status" class="attendance-message" role="status" aria-live="polite">Checking connection...</div>
+
+                            <div class="attendance-toolbar">
+                                <div><strong>Mark Student Attendance</strong><p>Select a status for every student before final submission.</p></div>
+                                <button type="button" id="mark-all-present" class="attendance-secondary-button">Mark All Present</button>
+                            </div>
+                            <div class="attendance-summary" id="attendance-summary">
+                                <div class="attendance-summary-item">
+                                    <strong id="count-present">0</strong>
+                                    <span>Present</span>
+                                </div>
+
+                                <div class="attendance-summary-item">
+                                    <strong id="count-absent">0</strong>
+                                    <span>Absent</span>
+                                </div>
+
+                                <div class="attendance-summary-item">
+                                    <strong id="count-late">0</strong>
+                                    <span>Late</span>
+                                </div>
+
+                                <div class="attendance-summary-item">
+                                    <strong id="count-excused">0</strong>
+                                    <span>Excused</span>
+                                </div>
+
+                                <div class="attendance-summary-item">
+                                    <strong id="count-unmarked">0</strong>
+                                    <span>Unmarked</span>
+                                </div>
+                            </div>
+
+                            <div class="attendance-filter-row">
+                                <label for="attendance-filter">Show students:</label>
+                                <select id="attendance-filter" class="attendance-filter-control">
+                                    <option value="ALL">All Students</option>
+                                    <option value="UNMARKED">Unmarked Students</option>
+                                </select>
+                            </div>
+                            <div class="roster-table-wrapper">
+                                <table class="roster-table attendance-table" id="offline-attendance-roster">
+                                    <thead><tr><th>#</th><th>Student Name</th><th>Roll Number</th><th>Registration Number</th><th>Attendance Status</th></tr></thead>
+                                    <tbody>
+                                    {% for row in student_rows %}
+                                        <tr data-student-id="{{ row.student.id }}" data-student-name="{{ row.student.user.get_full_name|default:row.student.user.username }}" data-roll-number="{{ row.student.roll_number }}" data-registration-number="{{ row.student.registration_number }}" data-avatar="{{ row.student.user.first_name|first|upper|default:'S' }}">
+                                            <td class="student-index">{{ forloop.counter }}</td>
+                                            <td><div class="student-name-cell"><div class="student-avatar">{{ row.student.user.first_name|first|upper|default:"S" }}</div><span>{{ row.student.user.get_full_name|default:row.student.user.username }}</span></div></td>
+                                            <td><span class="student-roll">{{ row.student.roll_number }}</span></td>
+                                            <td class="registration-number">{{ row.student.registration_number }}</td>
+                                            <td>
+                                                <input
+                                                    type="hidden"
+                                                    name="status_{{ row.student.id }}"
+                                                    class="attendance-status-value"
+                                                    value="{{ row.selected_status|default:'' }}"
+                                                >
+
+                                                <div
+                                                    class="attendance-status-buttons"
+                                                    role="group"
+                                                    aria-label="Attendance status for {{ row.student.user.get_full_name|default:row.student.user.username }}"
+                                                >
+                                                    <button type="button" class="attendance-status-button {% if row.selected_status == 'PRESENT' %}is-selected{% endif %}" data-status="PRESENT" aria-pressed="{% if row.selected_status == 'PRESENT' %}true{% else %}false{% endif %}">Present</button>
+
+                                                    <button type="button" class="attendance-status-button {% if row.selected_status == 'ABSENT' %}is-selected{% endif %}" data-status="ABSENT" aria-pressed="{% if row.selected_status == 'ABSENT' %}true{% else %}false{% endif %}">Absent</button>
+
+                                                    <button type="button" class="attendance-status-button {% if row.selected_status == 'LATE' %}is-selected{% endif %}" data-status="LATE" aria-pressed="{% if row.selected_status == 'LATE' %}true{% else %}false{% endif %}">Late</button>
+
+                                                    <button type="button" class="attendance-status-button {% if row.selected_status == 'EXCUSED' %}is-selected{% endif %}" data-status="EXCUSED" aria-pressed="{% if row.selected_status == 'EXCUSED' %}true{% else %}false{% endif %}">Excused</button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="attendance-actions">
+                                <button type="submit" name="action" value="save_draft" class="attendance-secondary-button">Save Draft</button>
+                                <button type="submit" name="action" value="submit_attendance" class="attendance-primary-button" onclick="return confirm('Are you sure you want to submit and lock this attendance? You will not be able to edit it directly afterwards.');">Submit &amp; Lock Attendance</button>
+                            </div>
+                        </form>
+                    {% else %}
+                        <div class="roster-table-wrapper"><table class="roster-table">
+                            <thead><tr><th>#</th><th>Student Name</th><th>Roll Number</th><th>Registration Number</th><th>Attendance Status</th></tr></thead>
+                            <tbody>{% for row in student_rows %}<tr>
+                                <td class="student-index">{{ forloop.counter }}</td>
+                                <td><div class="student-name-cell"><div class="student-avatar">{{ row.student.user.first_name|first|upper|default:"S" }}</div><span>{{ row.student.user.get_full_name|default:row.student.user.username }}</span></div></td>
+                                <td><span class="student-roll">{{ row.student.roll_number }}</span></td>
+                                <td class="registration-number">{{ row.student.registration_number }}</td>
+                                <td>{% if attendance_session %}<span class="attendance-status-label">{{ row.status_label }}</span>{% else %}<span class="attendance-not-started">Not Started</span>{% endif %}</td>
+                            </tr>{% endfor %}</tbody>
+                        </table></div>
+                    {% endif %}
+                {% else %}
+                    <div class="roster-empty"><div class="empty-icon">i</div><h3>No Eligible Students</h3><p>There are currently no active students enrolled in this subject.</p></div>
+                {% endif %}
+            </div>
+
+            <div class="development-notice"><div class="notice-icon">i</div><div><h3>Attendance Information</h3><p>Draft attendance can be edited before final submission. Once submitted, the session becomes locked. Any correction workflow will be handled separately.</p></div></div>
+        </section>
+        <footer class="footer">Attendance Management System &copy; 2026. All rights reserved.</footer>
+    </main>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    const form = document.getElementById('attendance-form');
+    const markAllButton = document.getElementById('mark-all-present');
+    if (!form) return;
+
+    const statusMessage = document.getElementById('offline-sync-status');
+    const sessionId = Number(form.querySelector('input[name="session_id"]').value);
+    const tokenInput = document.getElementById('offline-sync-token');
+    const csrfInput = form.querySelector('input[name="csrfmiddlewaretoken"]');
+    const syncUrl = "{% url 'attendance:sync_offline_attendance' %}";
+    const routeMatch = window.location.pathname.match(/\/attendance\/lecture\/(\d+)\//);
+    const timetableId = routeMatch ? Number(routeMatch[1]) : null;
+    const attendanceDate = form.querySelector('input[name="attendance_date"]').value;
+    const databaseName = 'AttendanceManagementOffline';
+    const storeName = 'drafts';
+
+    let database = null;
+    let syncInProgress = false;
+    let finalSubmissionQueued = false;
+    let writeQueue = Promise.resolve();
+    let changeTimer = null;
+
+    function showStatus(message) {
+        if (statusMessage) statusMessage.textContent = message;
+    }
+
+    function createSubmissionId() {
+        // UUIDs must be generated from a cryptographically secure source.
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+            return window.crypto.randomUUID();
+        }
+        if (!window.crypto || typeof window.crypto.getRandomValues !== 'function') {
+            throw new Error('This browser cannot safely create a submission ID. Use an updated browser over HTTPS or localhost.');
+        }
+        const bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0'));
+        return `${hex.slice(0, 4).join('')}-${hex.slice(4, 6).join('')}-${hex.slice(6, 8).join('')}-${hex.slice(8, 10).join('')}-${hex.slice(10, 16).join('')}`;
+    }
+
+    function openDatabase() {
+        return new Promise((resolve, reject) => {
+            if (!window.indexedDB) return reject(new Error('IndexedDB is not supported by this browser.'));
+            const request = indexedDB.open(databaseName, 1);
+            request.onupgradeneeded = event => {
+                const db = event.target.result;
+                if (!db.objectStoreNames.contains(storeName)) db.createObjectStore(storeName, { keyPath: 'sessionId' });
+            };
+            request.onsuccess = () => { database = request.result; resolve(database); };
+            request.onerror = () => reject(request.error || new Error('Could not open local attendance storage.'));
+        });
+    }
+
+    function getStatuses() {
+        const statuses = {};
+
+        form.querySelectorAll('input[name^="status_"]').forEach(input => {
+            const studentId = input.name.substring('status_'.length);
+
+            if (input.value) {
+                statuses[studentId] = input.value;
+            }
+        });
+
+        return statuses;
+    }
+
+    function getRoster() {
+        return Array.from(
+            document.querySelectorAll('#offline-attendance-roster tbody tr[data-student-id]')
+        ).map((row, index) => {
+            const statusInput = row.querySelector('input[name^="status_"]');
+
+            return {
+                id: row.dataset.studentId,
+                name: row.dataset.studentName || 'Student',
+                rollNumber: row.dataset.rollNumber || '',
+                registrationNumber: row.dataset.registrationNumber || '',
+                avatar: row.dataset.avatar || 'S',
+                index: index + 1,
+                status: statusInput ? statusInput.value : ''
+            };
+        });
+    }
+    function updateAttendanceSummary() {
+        const rows = Array.from(
+            form.querySelectorAll('#offline-attendance-roster tbody tr[data-student-id]')
+        );
+
+        const counts = {
+            PRESENT: 0,
+            ABSENT: 0,
+            LATE: 0,
+            EXCUSED: 0,
+            UNMARKED: 0
+        };
+
+        const filter = document.getElementById('attendance-filter');
+        const filterValue = filter ? filter.value : 'ALL';
+
+        rows.forEach(row => {
+            const statusInput = row.querySelector('.attendance-status-value');
+            const status = statusInput ? statusInput.value : '';
+
+            if (Object.prototype.hasOwnProperty.call(counts, status)) {
+                counts[status]++;
+            } else {
+                counts.UNMARKED++;
+            }
+
+            row.hidden = (
+                filterValue === 'UNMARKED' && status !== ''
+            );
+        });
+
+        document.getElementById('count-present').textContent = counts.PRESENT;
+        document.getElementById('count-absent').textContent = counts.ABSENT;
+        document.getElementById('count-late').textContent = counts.LATE;
+        document.getElementById('count-excused').textContent = counts.EXCUSED;
+        document.getElementById('count-unmarked').textContent = counts.UNMARKED;
+    }
+
+    const attendanceFilter = document.getElementById('attendance-filter');
+
+    if (attendanceFilter) {
+        attendanceFilter.addEventListener('change', updateAttendanceSummary);
+    }
+
+    updateAttendanceSummary();
+        function getPageInfo() {
+            const heading = document.querySelector('.welcome-section h1');
+            const details = document.querySelector('.welcome-section p');
+            const cards = document.querySelectorAll('.modules-grid .module-card');
+            return {
+                timetableId,
+                attendanceDate,
+                teacherName: "{{ request.user.get_full_name|default:request.user.username|escapejs }}",
+                subjectName: heading ? heading.textContent.trim() : 'Attendance',
+                subjectDetails: details ? details.textContent.trim() : '',
+                lectureDetails: Array.from(cards).map(card => ({
+                    title: card.querySelector('h3')?.textContent.trim() || '',
+                    description: card.querySelector('p')?.textContent.trim() || ''
+                }))
+            };
+        }
+
+    function getDraft() {
+        return new Promise((resolve, reject) => {
+            const request = database.transaction([storeName], 'readonly').objectStore(storeName).get(sessionId);
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error || new Error('Could not read local attendance draft.'));
+        });
+    }
+
+    function saveDraftDirect(draft) {
+        // Keep the most recently issued signed token and CSRF token while this authenticated page is open.
+        if (tokenInput && tokenInput.value && csrfInput && csrfInput.value) {
+            draft.sync = { url: syncUrl, token: tokenInput.value, csrfToken: csrfInput.value };
+        }
+        return new Promise((resolve, reject) => {
+            const transaction = database.transaction([storeName], 'readwrite');
+            transaction.objectStore(storeName).put(draft);
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error || new Error('Could not save local attendance draft.'));
+            transaction.onabort = () => reject(transaction.error || new Error('Local attendance save was interrupted.'));
+        });
+    }
+
+    function queueSave(draft) {
+        writeQueue = writeQueue.then(() => saveDraftDirect(draft));
+        return writeQueue;
+    }
+
+    function restoreForm(draft) {
+        Object.entries(draft.statuses || {}).forEach(([studentId, status]) => {
+            const row = form.querySelector(
+                `tr[data-student-id="${studentId}"]`
+            );
+
+            if (!row) return;
+
+            const statusInput = row.querySelector(
+                `input[name="status_${studentId}"]`
+            );
+
+            if (!statusInput) return;
+
+            statusInput.value = status;
+
+            row.querySelectorAll('.attendance-status-button').forEach(button => {
+                const isSelected = button.dataset.status === status;
+
+                button.classList.toggle('is-selected', isSelected);
+                button.setAttribute('aria-pressed', String(isSelected));
+            });
+        });
+    }
+
+    function lockForm() {
+        form.querySelectorAll('button, input, select, textarea').forEach(element => {
+            element.disabled = true;
+        });
+    }
+
+    function unlockForm() {
+        form.querySelectorAll('button, input, select, textarea').forEach(element => {
+            element.disabled = false;
+        });
+    }
+
+    async function saveLocalDraft() {
+        if (!database || finalSubmissionQueued) return;
+        try {
+            const existing = await getDraft();
+            if (existing && (existing.pendingFinal || existing.finalConfirmed)) return;
+            const draft = {
+                ...(existing || {}),
+                sessionId,
+                timetableId,
+                attendanceDate,
+                statuses: getStatuses(),
+                roster: getRoster(),
+                pageInfo: getPageInfo(),
+                updatedAt: Math.max(Date.now(), Number(existing && existing.updatedAt || 0) + 1),
+                pendingFinal: false,
+                finalConfirmed: false
+            };
+            await queueSave(draft);
+            showStatus(navigator.onLine ? 'Changes saved on this device. They will synchronize automatically.' : 'You are offline. Attendance changes are saved on this device.');
+            if (navigator.onLine) scheduleSync(1200);
+        } catch (error) {
+            showStatus('Could not save attendance on this device. Do not close this page until local storage is available.');
+        }
+    }
+
+    async function sendDraft(draft) {
+        if (!draft.sync || !draft.sync.url || !draft.sync.token || !draft.sync.csrfToken) {
+            throw new Error('Saved security details are missing. Open this attendance page while online to refresh them. Your local draft is retained.');
+        }
+        const payload = {
+            token: draft.sync.token,
+            statuses: draft.statuses || {},
+            submit: Boolean(draft.pendingFinal)
+        };
+        if (draft.pendingFinal) {
+            if (!draft.submissionId) throw new Error('The final submission ID is missing. The draft has been retained; do not create another submission.');
+            payload.submission_id = draft.submissionId;
+        }
+        const response = await fetch(draft.sync.url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': draft.sync.csrfToken },
+            body: JSON.stringify(payload)
+        });
+        const contentType = response.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+            throw new Error('The server did not return an attendance response. Your login or security token may have expired. Open the attendance page online; your local draft is retained.');
+        }
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || `Synchronization failed (HTTP ${response.status}).`);
+        return result;
+    }
+
+    async function syncPendingDraft() {
+        if (!database || !navigator.onLine || syncInProgress) return;
+        syncInProgress = true;
+        try {
+            const draft = await getDraft();
+            if (!draft || draft.finalConfirmed) return;
+            const hasStatuses = Object.keys(draft.statuses || {}).length > 0;
+            if (!hasStatuses) {
+                if (draft.pendingFinal) throw new Error('There are no marked attendance statuses in the pending final submission.');
+                return;
+            }
+            const isFinal = Boolean(draft.pendingFinal);
+            if (!isFinal && Number(draft.lastSyncedAt || 0) >= Number(draft.updatedAt || 0)) return;
+
+            showStatus(isFinal ? 'Sending final attendance submission...' : 'Synchronizing attendance draft...');
+            await sendDraft(draft);
+
+            const latest = await getDraft();
+            if (!latest) return;
+            if (latest.updatedAt !== draft.updatedAt || latest.submissionId !== draft.submissionId) {
+                showStatus('Newer attendance changes are saved locally and will be synchronized next.');
+                return;
+            }
+
+            if (isFinal) {
+                latest.pendingFinal = false;
+                latest.finalConfirmed = true;
+                latest.submittedAtLocal = Date.now();
+                latest.lastSyncedAt = latest.updatedAt;
+                await saveDraftDirect(latest);
+                finalSubmissionQueued = false;
+                showStatus('Attendance submitted and locked successfully.');
+                window.setTimeout(() => window.location.reload(), 900);
+            } else {
+                latest.lastSyncedAt = latest.updatedAt;
+                latest.lastSyncAt = Date.now();
+                await saveDraftDirect(latest);
+                showStatus('Attendance draft synchronized. Your local copy is retained for further work.');
+            }
+        } catch (error) {
+            showStatus(error.message || 'Synchronization failed. Your local attendance is retained and can be retried.');
+        } finally {
+            syncInProgress = false;
+        }
+    }
+
+    function scheduleSync(delay) {
+        window.clearTimeout(changeTimer);
+        changeTimer = window.setTimeout(syncPendingDraft, delay);
+    }
+
+    if (markAllButton) {
+        markAllButton.addEventListener('click', () => {
+            form.querySelectorAll('.attendance-status-value').forEach(input => {
+                input.value = 'PRESENT';
+
+                const row = input.closest('tr');
+
+                if (row) {
+                    row.querySelectorAll('.attendance-status-button').forEach(button => {
+                        const isSelected = button.dataset.status === 'PRESENT';
+
+                        button.classList.toggle('is-selected', isSelected);
+                        button.setAttribute('aria-pressed', String(isSelected));
+                    });
+                }
+            });
+
+            saveLocalDraft();
+            updateAttendanceSummary();
+        });
+    }
+
+    form.addEventListener('click', event => {
+        const statusButton = event.target.closest('.attendance-status-button');
+
+        if (!statusButton || statusButton.disabled) return;
+
+        const row = statusButton.closest('tr');
+        if (!row) return;
+
+        const statusInput = row.querySelector('input[name^="status_"]');
+        if (!statusInput) return;
+
+        statusInput.value = statusButton.dataset.status;
+
+        row.querySelectorAll('.attendance-status-button').forEach(button => {
+            const isSelected = button === statusButton;
+
+            button.classList.toggle('is-selected', isSelected);
+            button.setAttribute('aria-pressed', String(isSelected));
+        });
+
+        updateAttendanceSummary();
+        saveLocalDraft();
+
+        // Move focus to the next visible student.
+        const rows = Array.from(
+            row.parentElement.querySelectorAll('tr[data-student-id]')
+        );
+
+        const currentIndex = rows.indexOf(row);
+
+        const nextRow = rows
+            .slice(currentIndex + 1)
+            .find(studentRow => !studentRow.hidden);
+
+        if (nextRow) {
+            const nextButton = nextRow.querySelector('.attendance-status-button');
+
+            if (nextButton && !nextButton.disabled) {
+                nextButton.focus();
+            }
+        }
+    });
+    form.addEventListener('keydown', event => {
+        const key = event.key.toLowerCase();
+
+        const statusMap = {
+            p: 'PRESENT',
+            a: 'ABSENT',
+            l: 'LATE',
+            e: 'EXCUSED'
+        };
+
+        if (!statusMap[key]) return;
+
+        // Shortcuts work only when a status button has keyboard focus.
+        if (!event.target.closest('.attendance-status-button')) return;
+
+        if (event.ctrlKey || event.altKey || event.metaKey) return;
+
+        event.preventDefault();
+
+        const row = event.target.closest('tr');
+        if (!row) return;
+
+        const targetButton = row.querySelector(
+            `.attendance-status-button[data-status="${statusMap[key]}"]`
+        );
+
+        if (targetButton && !targetButton.disabled) {
+            targetButton.click();
+        }
+    });
+
+    form.addEventListener('submit', async event => {
+        if (!event.submitter || event.submitter.value !== 'submit_attendance') return;
+        event.preventDefault();
+        if (finalSubmissionQueued) return;
+        if (!database) {
+            showStatus('Local storage is not ready. Please try again after the page finishes loading.');
+            return;
+        }
+
+        const roster = getRoster();
+        const unmarked = roster.filter(student => !student.status);
+        if (!roster.length) {
+            showStatus('There are no eligible students to submit.');
+            return;
+        }
+        if (unmarked.length) {
+            showStatus(`Please mark all ${unmarked.length} remaining student(s) before final submission.`);
+            return;
+        }
+
+        let submissionId;
+        try {
+            submissionId = createSubmissionId();
+        } catch (error) {
+            showStatus(error.message);
+            return;
+        }
+
+        finalSubmissionQueued = true;
+        lockForm();
+        try {
+            const previousDraft = await getDraft();
+            const draft = {
+                sessionId,
+                timetableId,
+                attendanceDate,
+                statuses: getStatuses(),
+                roster,
+                pageInfo: getPageInfo(),
+                updatedAt: Math.max(Date.now(), Number(previousDraft && previousDraft.updatedAt || 0) + 1),
+                pendingFinal: true,
+                finalConfirmed: false,
+                submissionId
+            };
+            await writeQueue;
+            await saveDraftDirect(draft);
+            showStatus(navigator.onLine ? 'Final submission safely saved. Sending it to the server...' : 'Final submission is saved on this device and locked. It will retry when internet returns.');
+            if (navigator.onLine) await syncPendingDraft();
+        } catch (error) {
+            finalSubmissionQueued = false;
+            unlockForm();
+            showStatus(`Could not safely save the final submission: ${error.message || 'local storage error'}. Please try again.`);
+        }
+    });
+
+    window.addEventListener('online', () => {
+        showStatus('Internet restored. Checking for attendance changes to synchronize...');
+        syncPendingDraft();
+    });
+    window.addEventListener('offline', () => showStatus('You are offline. Changes remain saved on this device.'));
+
+    async function initialize() {
+        try {
+            await openDatabase();
+            let draft = await getDraft();
+            if (draft) {
+                restoreForm(draft);
+                // Refresh display-only roster details, but preserve the locally saved statuses.
+                const refreshedRoster = getRoster();
+                draft.roster = refreshedRoster.map(student => ({
+                    ...student,
+                    status: (draft.statuses || {})[student.id] || ''
+                }));
+                draft.pageInfo = getPageInfo();
+                await saveDraftDirect(draft); // Also refresh token/CSRF while authenticated online.
+            } else {
+                draft = {
+                    sessionId,
+                    timetableId,
+                    attendanceDate,
+                    statuses: getStatuses(),
+                    roster: getRoster(),
+                    pageInfo: getPageInfo(),
+                    updatedAt: Date.now(),
+                    lastSyncedAt: Date.now(),
+                    pendingFinal: false,
+                    finalConfirmed: false
+                };
+                await saveDraftDirect(draft);
+            }
+            updateAttendanceSummary();
+            if (draft.pendingFinal) {
+                finalSubmissionQueued = true;
+                lockForm();
+                showStatus('A final attendance submission is pending. Editing is locked; the same submission will be retried safely.');
+            } else if (draft.finalConfirmed) {
+                finalSubmissionQueued = true;
+                lockForm();
+                showStatus('This attendance was already submitted and confirmed. It is locked.');
+            } else if (Object.keys(draft.statuses || {}).length) {
+                showStatus('Your saved attendance has been restored from this device.');
+            } else {
+                showStatus(navigator.onLine ? 'Online — attendance is ready.' : 'Offline — attendance will be saved on this device.');
+            }
+            if (navigator.onLine) syncPendingDraft();
+        } catch (error) {
+            showStatus('Browser storage is unavailable. Offline attendance cannot be safely saved in this browser.');
+        }
+    }
+
+    // Retry dirty drafts periodically while the page remains open.
+    window.setInterval(() => { if (navigator.onLine) syncPendingDraft(); }, 30000);
+    initialize();
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', async () => {
+        try {
+            const registration = await navigator.serviceWorker.register('/service-worker.js', { scope: '/' });
+            console.log('Service Worker registered successfully:', registration.scope);
+        } catch (error) {
+            console.error('Service Worker registration failed:', error);
+        }
+    });
+}
+</script>
+</body>
+</html>

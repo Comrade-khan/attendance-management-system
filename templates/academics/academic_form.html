@@ -1,0 +1,41 @@
+{% extends 'academics/academic_base.html' %}
+
+{% block academic_content %}
+<a class="module-back-link" href="{{ list_url }}">← Back to {{ page_title|cut:'Add '|cut:'Edit ' }} list</a>
+
+<div class="module-page-intro">
+    <div>
+        <span class="module-page-kicker">ACADEMIC MANAGEMENT</span>
+        <h1>{{ page_title }}</h1>
+        <p>{{ page_description }}</p>
+    </div>
+    <div class="module-page-symbol" aria-hidden="true">▦</div>
+</div>
+
+<div class="academic-form-panel">
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="academic-form-errors">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="academic-form-grid">
+            {% for field in form %}
+                <div class="academic-form-field {% if field.field.widget.input_type == 'checkbox' %}checkbox-field{% endif %}">
+                    {% if field.field.widget.input_type == 'checkbox' %}
+                        <label class="academic-checkbox-label" for="{{ field.id_for_label }}">{{ field }}<span>{{ field.label }}</span></label>
+                    {% else %}
+                        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required-mark">*</span>{% endif %}</label>
+                        {{ field }}
+                    {% endif %}
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                    {% if field.errors %}<div class="academic-field-errors">{{ field.errors }}</div>{% endif %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="academic-form-actions">
+            <button type="submit" class="academic-primary-button">{{ submit_label }}</button>
+            <a href="{{ list_url }}" class="academic-secondary-button">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

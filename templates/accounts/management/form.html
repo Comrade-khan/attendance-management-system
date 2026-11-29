@@ -1,0 +1,27 @@
+{% extends 'accounts/management/base.html' %}
+{% block user_management_content %}
+<a class="module-back-link" href="{% if active_section == 'students' %}{% url 'accounts:user_management:students' %}{% elif active_section == 'teachers' %}{% url 'accounts:user_management:teachers' %}{% elif active_section == 'enrollments' %}{% url 'accounts:user_management:enrollments' %}{% else %}{% url 'accounts:user_management:teacher_assignments' %}{% endif %}">← Back to list</a>
+<div class="um-form-heading"><span class="module-page-kicker">USER MANAGEMENT</span><h1>{{ page_title }}</h1><p>{{ form_description }}</p></div>
+<div class="um-form-card">
+    {% if readonly_details %}
+        <div class="um-readonly-grid">{% for label,value in readonly_details %}<div><span>{{ label }}</span><strong>{{ value }}</strong></div>{% endfor %}</div>
+    {% endif %}
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="um-form-errors">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}
+            <div class="um-form-field {% if field.field.widget.input_type == 'checkbox' %}checkbox-field{% endif %}">
+                {% if field.field.widget.input_type == 'checkbox' %}
+                    <label class="um-checkbox-label">{{ field }}<span>{{ field.label }}</span></label>
+                {% else %}
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                {% endif %}
+                {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                {% for error in field.errors %}<span class="um-field-error">{{ error }}</span>{% endfor %}
+            </div>
+        {% endfor %}
+        <div class="um-form-actions"><button type="submit" class="um-primary-button">Save Changes</button><a class="um-secondary-button" href="{% if active_section == 'students' %}{% url 'accounts:user_management:students' %}{% elif active_section == 'teachers' %}{% url 'accounts:user_management:teachers' %}{% elif active_section == 'enrollments' %}{% url 'accounts:user_management:enrollments' %}{% else %}{% url 'accounts:user_management:teacher_assignments' %}{% endif %}">Cancel</a></div>
+    </form>
+</div>
+{% endblock %}
