@@ -29,4 +29,6 @@ urlpatterns = [
         review_views.administrator_correction_requests,
         name='correction_requests'
     ),
+    path('sessions/', review_views.attendance_sessions_list, name='attendance_sessions'),
+    path('records/', review_views.attendance_records_list, name='attendance_records'),
 ]

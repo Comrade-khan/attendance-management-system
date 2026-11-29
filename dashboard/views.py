@@ -250,8 +250,8 @@ ADMIN_MODULES = {
         'description': 'Review lecture-wise attendance, submitted attendance sessions and correction requests.',
         'symbol': '✓',
         'items': [
-            {'title': 'Attendance Sessions', 'description': 'Review lecture sessions created from the approved timetable.', 'url': '/admin/attendance/attendancesession/', 'icon': '▤'},
-            {'title': 'Attendance Records', 'description': 'Review student attendance status recorded for each lecture.', 'url': '/admin/attendance/attendancerecord/', 'icon': '✓'},
+            {'title': 'Attendance Sessions', 'description': 'Review lecture sessions created from the approved timetable.', 'url_name': 'attendance:attendance_sessions', 'icon': '▤'},
+            {'title': 'Attendance Records', 'description': 'Review student attendance status recorded for each lecture.', 'url_name': 'attendance:attendance_records', 'icon': '✓'},
             {'title': 'Correction Requests', 'description': 'Approve or reject teacher requests to correct finalized attendance.', 'url_name': 'attendance:correction_requests', 'icon': '↻'},
         ],
     },

@@ -85,3 +85,61 @@ def administrator_correction_requests(request):
         'attendance/admin_correction_requests.html',
         context
     )
+
+
+from accounts.management_views import administrator_required, _render_list, _filtered
+from .models import AttendanceSession, AttendanceRecord
+
+
+def _teacher_name(teacher):
+    return teacher.user.get_full_name() or teacher.user.username
+
+
+@administrator_required
+def attendance_sessions_list(request):
+    sessions = AttendanceSession.objects.select_related('timetable', 'created_by__user')
+    sessions = _filtered(sessions, request, [
+        'created_by__user__first_name', 'created_by__user__last_name',
+        'created_by__user__username',
+    ])[:300]
+    rows = []
+    for s in sessions:
+        label = 'Submitted' if s.is_submitted else 'Draft'
+        rows.append({
+            'cells': [str(s.timetable), s.date, _teacher_name(s.created_by), label, s.submitted_at or '-'],
+            'status': label,
+            'status_class': label.lower(),
+            'no_actions': True,
+        })
+    return _render_list(
+        request, title='Attendance Sessions',
+        description='Read-only list of lecture attendance sessions (latest 300).',
+        columns=['Lecture', 'Date', 'Teacher', 'Status', 'Submitted At'],
+        rows=rows, active='attendance_sessions',
+    )
+
+
+@administrator_required
+def attendance_records_list(request):
+    records = AttendanceRecord.objects.select_related(
+        'session__timetable', 'student__user'
+    ).order_by('-session__date', 'student__roll_number')
+    records = _filtered(records, request, [
+        'student__roll_number', 'student__user__first_name',
+        'student__user__last_name', 'status',
+    ])[:300]
+    rows = []
+    for r in records:
+        rows.append({
+            'cells': [r.student.roll_number, r.student.user.get_full_name() or r.student.user.username,
+                      str(r.session.timetable), r.session.date, r.get_status_display(), r.remarks or '-'],
+            'status': r.get_status_display(),
+            'status_class': r.status.lower(),
+            'no_actions': True,
+        })
+    return _render_list(
+        request, title='Attendance Records',
+        description='Read-only list of student attendance records (latest 300).',
+        columns=['Roll Number', 'Student', 'Lecture', 'Date', 'Status', 'Remarks'],
+        rows=rows, active='attendance_records',
+    )
